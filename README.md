@@ -39,7 +39,7 @@ A school gives its details once. The system produces a master student register, 
 
 ## Quick start
 ```bash
-git clone https://github.com/<your-account>/magetech-school-report-skills.git
+git clone https://github.com/magetech904/magetech-school-report-skills.git
 cd magetech-school-report-skills
 pip install -e .
 

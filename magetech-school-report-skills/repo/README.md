@@ -1,7 +1,7 @@
 # Magetech School Report Skills
 
 **Open-source skills and agents that build automated, print-ready Excel report cards for schools.**
-Built by [Magetech Inc](https://github.com/). Designed to be driven by any AI agent or MCP client, and usable from the command line.
+Built by [Magetech Inc](https://github.com/magetech904). Designed to be driven by any AI agent or MCP client, and usable from the command line.
 
 A school gives its details once. The system produces a master student register, one workbook per class arm (report card, broadsheet, traits, register, settings), and a Word class register. Update the register and everything downstream follows.
 

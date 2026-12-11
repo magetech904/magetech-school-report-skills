@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+output/
+school.config.json
+*.pdf
+.DS_Store
+# real school data must never be committed
+real/
+*.private.json

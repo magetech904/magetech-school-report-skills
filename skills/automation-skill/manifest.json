@@ -1,0 +1,20 @@
+{
+  "id": "automation-skill",
+  "version": "0.1.0",
+  "description": "Folder scaffold, PDF export, sync",
+  "requires": [
+    "school.config.json"
+  ],
+  "cli": "magetech-report build|sync|pdf",
+  "status": "implemented",
+  "agents": [
+    "bulk-pdf-exporter",
+    "folder-scaffolder",
+    "sync-orchestrator"
+  ],
+  "implemented": [
+    "folder-scaffolder",
+    "sync-orchestrator",
+    "pdf print (single pupil or sheets)"
+  ]
+}

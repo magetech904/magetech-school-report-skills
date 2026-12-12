@@ -1,6 +1,6 @@
 {
   "name": "magetech-school-report-skills",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "publisher": "Magetech Inc",
   "skills": [
     {
@@ -26,10 +26,11 @@
     {
       "id": "automation-skill",
       "path": "skills/automation-skill",
-      "status": "partial",
+      "status": "implemented-partial",
       "implemented": [
         "folder-scaffolder",
-        "preview export (export.py)"
+        "sync-orchestrator",
+        "pdf-print"
       ]
     }
   ]

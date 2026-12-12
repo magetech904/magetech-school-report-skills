@@ -1,0 +1,20 @@
+{
+  "id": "register-skill",
+  "version": "0.1.0",
+  "description": "Student register builder, validator and sync",
+  "requires": [
+    "school.config.json"
+  ],
+  "cli": "magetech-report demo <config>",
+  "status": "demo-implemented",
+  "agents": [
+    "class-register-doc",
+    "register-builder",
+    "register-sync",
+    "register-validator"
+  ],
+  "outputs": [
+    "Student_Register.xlsx",
+    "<Class>/<ClassArm>_ClassRegister.docx"
+  ]
+}

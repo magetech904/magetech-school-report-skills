@@ -1,0 +1,72 @@
+{
+  "school": {
+    "name": "REPLACE_WITH_SCHOOL_NAME",
+    "motto": "REPLACE_WITH_MOTTO",
+    "logo_path": "assets/logo.png",
+    "address": "REPLACE_WITH_ADDRESS",
+    "phones": [
+      "REPLACE_WITH_PHONE"
+    ]
+  },
+  "colors": {
+    "primary": "#1F3A5F",
+    "secondary": "#C9A227",
+    "text": "#222222"
+  },
+  "academic": {
+    "session": "2026/2027",
+    "term": 1,
+    "assessment_style": "auto"
+  },
+  "classes": [
+    {
+      "name": "Grade 1",
+      "arms": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "name": "Grade 2",
+      "arms": [
+        "A"
+      ]
+    }
+  ],
+  "grading": [
+    {
+      "min": 70,
+      "grade": "A",
+      "remark": "Excellent"
+    },
+    {
+      "min": 60,
+      "grade": "B",
+      "remark": "Very Good"
+    },
+    {
+      "min": 50,
+      "grade": "C",
+      "remark": "Good"
+    },
+    {
+      "min": 40,
+      "grade": "D",
+      "remark": "Fair"
+    },
+    {
+      "min": 0,
+      "grade": "F",
+      "remark": "Needs Improvement"
+    }
+  ],
+  "subjects": {
+    "Grade 1": [
+      "REPLACE_WITH_SUBJECT"
+    ],
+    "Grade 2": [
+      "REPLACE_WITH_SUBJECT"
+    ]
+  },
+  "report_reference_image": "REPLACE_WITH_IMAGE_PATH"
+}

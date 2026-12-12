@@ -1,0 +1,15 @@
+{
+  "id": "broadsheet-skill",
+  "version": "0.1.0",
+  "description": "Per-arm broadsheet generator",
+  "requires": [
+    "school.config.json"
+  ],
+  "cli": "magetech-report demo <config>",
+  "status": "demo-implemented",
+  "agents": [
+    "broadsheet-generator",
+    "ranking-calculator",
+    "score-validator"
+  ]
+}

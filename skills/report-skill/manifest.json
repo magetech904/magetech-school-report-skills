@@ -1,0 +1,15 @@
+{
+  "id": "report-skill",
+  "version": "0.1.0",
+  "description": "Printable A4 report card",
+  "requires": [
+    "school.config.json"
+  ],
+  "cli": "magetech-report demo <config>",
+  "status": "demo-implemented",
+  "agents": [
+    "print-checker",
+    "remark-writer",
+    "report-designer"
+  ]
+}

@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magetech School Reports</title>
+<style>
+:root{--ink:#1b2430;--muted:#5d6b7c;--line:#dfe4ea;--bg:#f4f6f8;--card:#fff;--accent:#2f3fb0;--accent-d:#232f87;--soft:#eef0fb;--ok:#13795b;--okbg:#e6f5ef;--warn:#9a5b00;--warnbg:#fff4e0;--bad:#b3261e;--badbg:#fdeceb;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar img{width:44px;height:44px;object-fit:contain}
+.brand{font-weight:700;font-size:18px}.brand small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:10px 14px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
+nav button.on{background:var(--soft);color:var(--accent-d);font-weight:600}
+main{max-width:980px;margin:24px auto;padding:0 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin-bottom:18px}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:21px;margin:0 0 6px}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:14px}
+label{display:block;font-weight:600;margin:16px 0 6px}label .opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{width:100%;padding:11px 12px;border:1px solid #c5ccd6;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:130px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #aab4f0;outline-offset:1px}
+.hint{color:var(--muted);font-size:14px;margin-top:4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent-d)}
+.btn.ghost{background:#fff;color:var(--accent-d)}.btn.ghost:hover{background:var(--soft)}
+.btn.danger{background:#fff;color:var(--bad);border-color:#e3b5b2}.btn.danger:hover{background:var(--badbg)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.steps{display:flex;gap:6px;margin:0 0 20px;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{flex:1;min-width:110px;padding:8px 10px;border-radius:8px;background:#e9edf2;color:var(--muted);font-size:14px;text-align:center}
+.steps li.on{background:var(--accent);color:#fff;font-weight:600}.steps li.done{background:var(--okbg);color:var(--ok)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.choice{border:2px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit}
+.choice b{display:block;font-size:17px}.choice span{color:var(--muted);font-size:14px}
+.choice.on{border-color:var(--accent);background:var(--soft)}
+.msg{padding:12px 14px;border-radius:10px;margin:14px 0;font-size:15px}
+.msg.ok{background:var(--okbg);color:#0d5b43}.msg.bad{background:var(--badbg);color:var(--bad)}.msg.warn{background:var(--warnbg);color:var(--warn)}.msg.info{background:var(--soft);color:var(--accent-d)}
+.msg ul{margin:6px 0 0;padding-left:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+.tile .n{font-size:26px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.classcard{border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px;background:#fbfcfd}
+.logo-prev{width:84px;height:84px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
+.swatch{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.swatch input[type=color]{width:56px;height:44px;border:1px solid #c5ccd6;border-radius:8px;padding:2px;background:#fff}
+.file{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.file:last-child{border:0}.file .nm{flex:1;min-width:180px}
+.tag{font-size:12px;border-radius:99px;padding:2px 9px;background:var(--soft);color:var(--accent-d)}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #cfd5f5;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hero{text-align:center;padding:36px 24px}.hero ul{text-align:left;display:inline-block;margin:8px 0 18px}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar" id="bar"></div></header>
+<main id="app"><div class="card">Loading…</div></main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else if (k === "for") e.htmlFor = v;
+    else if (k === "value" || k === "checked" || k === "disabled" || k === "href" || k === "download" || k === "src" || k === "id" || k === "type" || k === "placeholder" || k === "rows" || k === "min" || k === "max" || k === "accept" || k === "title" || k === "alt") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* not json */ }
+  if (!r.ok) {
+    const err = new Error((data && (data.errors ? data.errors.join(" ") : (typeof data.detail === "string" ? data.detail : data.error))) || "Something went wrong. Please try again.");
+    err.list = data && data.errors;
+    throw err;
+  }
+  return data;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+const S = { server: null, tab: "home", step: -1, draft: null, banner: null, upload: null, preview: null, busy: false, pdf: null, pupilQ: "", err: null };
+const STEPS = ["School", "Term & scoring", "Classes", "Grading", "Review"];
+const splitList = (s) => String(s).split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+const splitSubjects = (s) => String(s).includes("\n") ? String(s).split("\n").map((x) => x.trim()).filter(Boolean) : splitList(s);
+
+function blankDraft() {
+  const y = new Date().getFullYear();
+  return {
+    school: { name: "", motto: "", address: "", phones: "" },
+    colors: { primary: "#1F3A5F", secondary: "#C9A227", text: "#222222" },
+    academic: { session: `${y}/${y + 1}`, term: null, assessment_style: null, term_ends: "", next_term_begins: "" },
+    staff: { class_teacher: "", head_teacher: "" },
+    classes: [{ name: "", arms: "", subjects: "" }],
+    arm_capacity: 40,
+    grading: S.server.default_grading.map((g) => ({ ...g })),
+    logoDone: S.server.has_logo,
+  };
+}
+function draftFromConfig(c) {
+  return {
+    school: { name: c.school.name, motto: c.school.motto || "", address: c.school.address, phones: (c.school.phones || []).join(", ") },
+    colors: { ...c.colors },
+    academic: { session: c.academic.session, term: c.academic.term, assessment_style: c.academic.assessment_style || "auto", term_ends: c.academic.term_ends || "", next_term_begins: c.academic.next_term_begins || "" },
+    staff: { class_teacher: (c.staff || {}).class_teacher || "", head_teacher: (c.staff || {}).head_teacher || "" },
+    classes: c.classes.map((k) => ({ name: k.name, arms: k.arms.join(", "), subjects: (c.subjects[k.name] || []).join("\n") })),
+    arm_capacity: c.arm_capacity || 40,
+    grading: c.grading.map((g) => ({ ...g })),
+    logoDone: S.server.has_logo,
+  };
+}
+function draftToConfig(d) {
+  const subjects = {};
+  d.classes.forEach((c) => { subjects[c.name.trim()] = splitSubjects(c.subjects); });
+  return {
+    school: { name: d.school.name.trim(), motto: d.school.motto.trim(), address: d.school.address.trim(), phones: splitList(d.school.phones) },
+    colors: d.colors,
+    academic: { session: d.academic.session.trim(), term: d.academic.term, assessment_style: d.academic.assessment_style, term_ends: d.academic.term_ends.trim(), next_term_begins: d.academic.next_term_begins.trim() },
+    staff: d.staff,
+    classes: d.classes.map((c) => ({ name: c.name.trim(), arms: splitList(c.arms) })),
+    subjects,
+    arm_capacity: Number(d.arm_capacity) || 40,
+    grading: d.grading.map((g) => ({ min: Number(g.min), grade: String(g.grade).trim(), remark: String(g.remark).trim() })),
+  };
+}
+async function refresh() { S.server = await api("/api/state"); }
+
+// ---------- chrome ----------
+function renderBar() {
+  const bar = $("#bar");
+  bar.replaceChildren();
+  const cfg = S.server && S.server.config;
+  if (S.server && S.server.has_logo) bar.append(h("img", { src: "/api/logo?t=" + Date.now(), alt: "School logo" }));
+  bar.append(h("div", { class: "brand" }, cfg ? cfg.school.name : "Magetech School Reports", h("small", {}, cfg ? `${cfg.academic.session} · ${["", "1st", "2nd", "3rd"][cfg.academic.term]} term` : "Report sheets made easy")));
+  if (cfg && S.step < 0) {
+    const tabs = [["home", "Home"], ["pupils", "Pupils"], ["files", "My files"], ["print", "Print"], ["settings", "School setup"]];
+    bar.append(h("nav", {}, tabs.map(([k, label]) => h("button", { class: S.tab === k ? "on" : "", on: { click: () => { S.tab = k; S.banner = null; render(); } } }, label))));
+  }
+}
+function banner() {
+  if (!S.banner) return null;
+  return h("div", { class: "msg " + S.banner.kind }, S.banner.text, S.banner.list ? h("ul", {}, S.banner.list.map((x) => h("li", {}, x))) : null);
+}
+function setBanner(kind, text, list) { S.banner = { kind, text, list }; }
+
+// ---------- wizard ----------
+function field(label, input, hint, optional) {
+  return h("div", {}, h("label", {}, label, optional ? h("span", { class: "opt" }, "  (optional)") : null), input, hint ? h("div", { class: "hint" }, hint) : null);
+}
+function text(obj, key, ph, type) {
+  return h("input", { type: type || "text", value: obj[key], placeholder: ph || "", on: { input: (e) => { obj[key] = e.target.value; saveDraft(); } } });
+}
+function saveDraft() { try { localStorage.setItem("magetech_draft", JSON.stringify(S.draft)); } catch (e) { /* ignore */ } }
+
+function stepSchool(d) {
+  const logoBox = h("div", {});
+  const showLogo = () => {
+    logoBox.replaceChildren(d.logoDone ? h("img", { class: "logo-prev", src: "/api/logo?t=" + Date.now(), alt: "Your logo" }) : h("p", { class: "muted small" }, "No logo yet."));
+  };
+  showLogo();
+  const file = h("input", { type: "file", accept: ".png,.jpg,.jpeg", on: { change: async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const fd = new FormData(); fd.append("file", f);
+    try {
+      const res = await api("/api/logo", { method: "POST", body: fd });
+      d.logoDone = true; d.colors.primary = res.colors.primary; d.colors.secondary = res.colors.secondary;
+      S.err = null; saveDraft(); await refresh(); render();
+    } catch (er) { S.err = er.message; render(); }
+  } } });
+  return [
+    h("h2", {}, "Tell us about your school"),
+    h("p", { class: "muted" }, "This is printed at the top of every report sheet."),
+    field("School name", text(d.school, "name", "e.g. Bright Future Academy")),
+    field("Motto", text(d.school, "motto", "e.g. Knowledge and Discipline"), null, true),
+    field("Address", text(d.school, "address", "Street, area, town, state")),
+    field("Phone numbers", text(d.school, "phones", "08012345678, 08098765432"), "Put a comma between numbers."),
+    field("School logo", h("div", {}, logoBox, file), "A PNG or JPG picture. We will pick matching colours from it.", true),
+    h("label", {}, "School colours"),
+    h("div", { class: "swatch" },
+      h("div", {}, h("div", { class: "small" }, "Main colour"), h("input", { type: "color", value: d.colors.primary, on: { input: (e) => { d.colors.primary = e.target.value.toUpperCase(); saveDraft(); } } })),
+      h("div", {}, h("div", { class: "small" }, "Second colour"), h("input", { type: "color", value: d.colors.secondary, on: { input: (e) => { d.colors.secondary = e.target.value.toUpperCase(); saveDraft(); } } })),
+      h("span", { class: "hint" }, "Change them if you like.")),
+  ];
+}
+function choice(on, title, sub, click) {
+  return h("button", { type: "button", class: "choice" + (on ? " on" : ""), on: { click } }, h("b", {}, title), h("span", {}, sub));
+}
+function stepTerm(d) {
+  const a = d.academic;
+  const re = () => { saveDraft(); render(); };
+  return [
+    h("h2", {}, "Term and scoring"),
+    field("Session", text(a, "session", "2026/2027")),
+    h("label", {}, "Which term is it?"),
+    h("div", { class: "choices" }, [1, 2, 3].map((n) => choice(a.term === n, ["1st", "2nd", "3rd"][n - 1] + " Term", "", () => { a.term = n; re(); }))),
+    h("label", {}, "How does your school score each subject?"),
+    h("div", { class: "choices" },
+      choice(a.assessment_style === "one_ca", "One CA + Exam", "CA 40 + Exam 60 = 100", () => { a.assessment_style = "one_ca"; re(); }),
+      choice(a.assessment_style === "two_ca", "Two CAs + Exam", "1st CA 20 + 2nd CA 20 + Exam 60 = 100", () => { a.assessment_style = "two_ca"; re(); }),
+      choice(a.assessment_style === "auto", "It depends on the term", "1st term: one CA. 2nd and 3rd term: two CAs.", () => { a.assessment_style = "auto"; re(); })),
+    h("div", { class: "hint" }, "Not sure? Ask whoever prepares your results. You can change this later."),
+    h("div", { class: "row" },
+      field("Term ends", text(a, "term_ends", "e.g. 03 Apr 2027"), null, true),
+      field("Next term begins", text(a, "next_term_begins", "e.g. 26 Apr 2027"), null, true)),
+    h("div", { class: "row" },
+      field("Class teacher's name", text(d.staff, "class_teacher", ""), "Printed under the teacher's remark.", true),
+      field("Head teacher's name", text(d.staff, "head_teacher", ""), null, true)),
+  ];
+}
+function stepClasses(d) {
+  const list = h("div", {});
+  const draw = () => {
+    list.replaceChildren(...d.classes.map((c, i) => h("div", { class: "classcard" },
+      h("div", { class: "row" },
+        field("Class name", text(c, "name", "e.g. Prep 1, Grade 3, JSS 1")),
+        field("Arms (sections)", text(c, "arms", "e.g. A, B, C  or  Upper"), "If the class has only one section, type one name.")),
+      field("Subjects", h("textarea", { placeholder: "One subject on each line", value: c.subjects, on: { input: (e) => { c.subjects = e.target.value; saveDraft(); } } }), "Type one subject per line, or paste them from a document."),
+      h("div", { class: "actions", style: "margin-top:10px" },
+        i > 0 ? h("button", { class: "btn ghost", type: "button", on: { click: () => { c.subjects = d.classes[i - 1].subjects; saveDraft(); draw(); } } }, "Copy subjects from the class above") : null,
+        d.classes.length > 1 ? h("button", { class: "btn danger", type: "button", on: { click: () => { d.classes.splice(i, 1); saveDraft(); draw(); } } }, "Remove this class") : null))));
+  };
+  draw();
+  return [
+    h("h2", {}, "Classes and subjects"),
+    h("p", { class: "muted" }, "Add each class your school has. You do not need pupil names yet."),
+    list,
+    h("div", { class: "actions" }, h("button", { class: "btn ghost", type: "button", on: { click: () => { d.classes.push({ name: "", arms: "", subjects: "" }); saveDraft(); draw(); } } }, "+ Add another class")),
+    field("Most pupils in any one arm", text(d, "arm_capacity", "40", "number"), "Each class sheet has room for this many pupils. 40 is usual.", true),
+  ];
+}
+function stepGrading(d) {
+  const body = h("tbody", {});
+  const draw = () => {
+    body.replaceChildren(...d.grading.map((g, i) => h("tr", {},
+      h("td", {}, h("input", { type: "number", min: 0, max: 100, value: g.min, on: { input: (e) => { g.min = e.target.value; saveDraft(); } } })),
+      h("td", {}, text(g, "grade", "A")),
+      h("td", {}, text(g, "remark", "Excellent")),
+      h("td", {}, d.grading.length > 2 ? h("button", { class: "btn danger", type: "button", on: { click: () => { d.grading.splice(i, 1); saveDraft(); draw(); } } }, "Remove") : null))));
+  };
+  draw();
+  return [
+    h("h2", {}, "Grading scale"),
+    h("p", { class: "muted" }, "A pupil gets the grade whose \"from\" score they reach. The lowest row must start at 0."),
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "From (score)"), h("th", {}, "Grade"), h("th", {}, "Remark"), h("th", {}))), body),
+    h("div", { class: "actions" },
+      h("button", { class: "btn ghost", type: "button", on: { click: () => { d.grading.push({ min: 0, grade: "", remark: "" }); saveDraft(); draw(); } } }, "+ Add a row"),
+      h("button", { class: "btn ghost", type: "button", on: { click: () => { d.grading = S.server.default_grading.map((g) => ({ ...g })); saveDraft(); render(); } } }, "Use the standard scale")),
+  ];
+}
+function stepReview(d) {
+  const cfg = draftToConfig(d);
+  const styleName = { one_ca: "One CA (40) + Exam (60)", two_ca: "Two CAs (20 + 20) + Exam (60)", auto: "Follows the term" }[cfg.academic.assessment_style];
+  const row = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  return [
+    h("h2", {}, "Check everything"),
+    h("p", { class: "muted" }, "If it looks right, press the button at the bottom."),
+    h("table", {},
+      row("School", cfg.school.name), row("Address", cfg.school.address), row("Phones", cfg.school.phones.join(", ")),
+      row("Session", cfg.academic.session), row("Term", ["", "1st", "2nd", "3rd"][cfg.academic.term]), row("Scoring", styleName),
+      row("Classes", cfg.classes.map((c) => `${c.name} (${c.arms.join(", ")}) — ${(cfg.subjects[c.name] || []).length} subjects`).join(" | ")),
+      row("Grading", cfg.grading.map((g) => `${g.grade} from ${g.min}`).join(", "))),
+    h("div", { class: "msg info" }, "We will create your pupil register, a workbook for every class arm, and a Word class register. You can add pupils later."),
+  ];
+}
+function validateStep(d, n) {
+  const errs = [];
+  if (n === 0) {
+    if (!d.school.name.trim()) errs.push("Please enter the school name.");
+    if (!d.school.address.trim()) errs.push("Please enter the address.");
+    if (!splitList(d.school.phones).length) errs.push("Please enter at least one phone number.");
+  }
+  if (n === 1) {
+    if (!d.academic.session.trim()) errs.push("Please enter the session.");
+    if (!d.academic.term) errs.push("Please choose the term.");
+    if (!d.academic.assessment_style) errs.push("Please choose how subjects are scored.");
+  }
+  if (n === 2) {
+    const names = new Set();
+    d.classes.forEach((c, i) => {
+      const label = c.name.trim() || `Class ${i + 1}`;
+      if (!c.name.trim()) errs.push(`Class ${i + 1} needs a name.`);
+      if (names.has(c.name.trim().toLowerCase())) errs.push(`${label} is repeated.`);
+      names.add(c.name.trim().toLowerCase());
+      if (!splitList(c.arms).length) errs.push(`${label} needs at least one arm.`);
+      if (!splitSubjects(c.subjects).length) errs.push(`${label} needs its subjects.`);
+    });
+  }
+  if (n === 3) {
+    const mins = d.grading.map((g) => Number(g.min));
+    if (d.grading.some((g) => !String(g.grade).trim() || g.min === "" || Number.isNaN(Number(g.min)))) errs.push("Every grading row needs a score and a grade.");
+    if (!mins.includes(0)) errs.push("One row must start at 0.");
+    if (new Set(mins).size !== mins.length) errs.push("Two rows start at the same score.");
+  }
+  return errs;
+}
+async function createSchool() {
+  S.busy = true; S.err = null; render();
+  try {
+    await post("/api/config", draftToConfig(S.draft));
+    const res = await post("/api/build", {});
+    try { localStorage.removeItem("magetech_draft"); } catch (e) { /* ignore */ }
+    await refresh();
+    S.step = -1; S.tab = "pupils";
+    setBanner("ok", `Your school files are ready: ${res.created.length} new class workbook${res.created.length === 1 ? "" : "s"} created${res.kept.length ? `, ${res.kept.length} kept as they were` : ""}. Next, add your pupils, or skip this until you have the list.`);
+  } catch (e) { S.err = e.list || e.message; }
+  S.busy = false; render();
+}
+function renderWizard() {
+  const app = $("#app");
+  if (!S.draft) S.draft = blankDraft();
+  const d = S.draft;
+  const stepFns = [stepSchool, stepTerm, stepClasses, stepGrading, stepReview];
+  const errBox = S.err ? h("div", { class: "msg bad" }, Array.isArray(S.err) ? h("ul", {}, S.err.map((x) => h("li", {}, x))) : S.err) : null;
+  const last = S.step === 4;
+  app.append(
+    h("ol", { class: "steps" }, STEPS.map((s, i) => h("li", { class: i === S.step ? "on" : i < S.step ? "done" : "" }, `${i + 1}. ${s}`))),
+    h("div", { class: "card" }, stepFns[S.step](d), errBox,
+      h("div", { class: "actions" },
+        S.step > 0 ? h("button", { class: "btn ghost", type: "button", on: { click: () => { S.err = null; S.step--; render(); } } }, "Back") : null,
+        last ? h("button", { class: "btn", type: "button", disabled: S.busy, on: { click: createSchool } }, S.busy ? h("span", { class: "spin" }) : null, S.busy ? "Creating your files…" : "Create my school files")
+             : h("button", { class: "btn", type: "button", on: { click: () => { const e = validateStep(d, S.step); if (e.length) { S.err = e; } else { S.err = null; S.step++; } render(); window.scrollTo(0, 0); } } }, "Next"),
+        S.server.configured ? h("button", { class: "btn ghost", type: "button", on: { click: () => { S.step = -1; S.err = null; S.draft = null; render(); } } }, "Cancel") : null)));
+}
+function renderWelcome() {
+  $("#app").append(h("div", { class: "card hero" },
+    h("h1", {}, "Welcome"),
+    h("p", { class: "muted" }, "Let's set up your school's report sheets. It takes about 5 minutes."),
+    h("p", {}, "Please have these ready:"),
+    h("ul", {}, h("li", {}, "Your school logo (a picture file)"), h("li", {}, "Address and phone numbers"), h("li", {}, "Your classes and the subjects each one takes")),
+    h("p", { class: "muted small" }, "You do not need your pupils' names yet. You can add them any time later."),
+    h("div", { class: "actions", style: "justify-content:center" },
+      h("button", { class: "btn", type: "button", on: { click: () => { S.draft = loadSavedDraft() || blankDraft(); S.step = 0; render(); } } }, "Start setup"))));
+}
+function loadSavedDraft() {
+  try { const t = localStorage.getItem("magetech_draft"); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+}
+
+// ---------- dashboard ----------
+function tabHome() {
+  const sv = S.server, cfg = sv.config;
+  const firstBook = sv.arms.find((a) => a.workbook);
+  return [
+    h("div", { class: "grid" },
+      h("div", { class: "tile" }, h("div", { class: "n" }, sv.pupils), h("div", { class: "muted" }, "pupils registered")),
+      h("div", { class: "tile" }, h("div", { class: "n" }, sv.arms.length), h("div", { class: "muted" }, "class arms")),
+      h("div", { class: "tile" }, h("div", { class: "n" }, cfg.subjects ? Math.max(...Object.values(cfg.subjects).map((x) => x.length)) : 0), h("div", { class: "muted" }, "subjects (most in a class)"))),
+    sv.pupils === 0 ? h("div", { class: "msg warn" }, "No pupils yet. ", h("a", { href: "#", on: { click: (e) => { e.preventDefault(); S.tab = "pupils"; render(); } } }, "Add your pupils"), " when you are ready.") : null,
+    sv.unplaced ? h("div", { class: "msg warn" }, `${sv.unplaced} pupil(s) are in the register but their class or arm does not match your school setup, so they are not in any class sheet yet.`) : null,
+    h("div", { class: "card" },
+      h("h2", {}, "How to enter scores"),
+      h("ol", {},
+        h("li", {}, "Go to ", h("b", {}, "My files"), " and download the workbook for the class."),
+        h("li", {}, "Open it in Excel. Type the scores on the ", h("b", {}, "Broadsheet"), " sheet. Pupils are across the top, subjects down the side."),
+        h("li", {}, "Open the first sheet, ", h("b", {}, "Report"), ". Choose a pupil in the yellow box and the report sheet fills itself."))),
+    h("div", { class: "card" }, h("h2", {}, "Your classes"),
+      h("div", { class: "grid" }, sv.arms.map((a) => h("div", { class: "tile" },
+        h("h3", {}, `${a.class} · ${a.arm}`), h("div", { class: "muted small" }, `${a.pupils} pupil${a.pupils === 1 ? "" : "s"}`),
+        h("div", { class: "actions", style: "margin-top:12px" },
+          a.workbook ? h("a", { class: "btn ghost", href: "/api/download?path=" + encodeURIComponent(a.workbook) }, "Excel workbook") : null))))),
+  ];
+}
+function tabPupils() {
+  const sv = S.server, cfg = sv.config;
+  const out = [];
+  const classSel = h("select", {}, h("option", { value: "" }, "(use the file)"), cfg.classes.map((c) => h("option", { value: c.name }, c.name)));
+  const armSel = h("select", {}, h("option", { value: "" }, "(use the file)"), ...[...new Set(cfg.classes.flatMap((c) => c.arms))].map((a) => h("option", { value: a }, a)));
+  const fd = (file) => { const f = new FormData(); f.append("file", file); f.append("default_class", classSel.value); f.append("default_arm", armSel.value); return f; };
+  const result = h("div", {});
+  const fileIn = h("input", { type: "file", accept: ".xlsx,.csv", on: { change: async (e) => {
+    const f = e.target.files[0]; S.upload = f || null; S.preview = null; if (f) await runPreview(); } } });
+  async function runPreview() {
+    if (!S.upload) return;
+    result.replaceChildren(h("span", { class: "spin" }), " Checking your list…");
+    try { S.preview = await api("/api/register/preview", { method: "POST", body: fd(S.upload) }); drawPreview(); }
+    catch (er) { result.replaceChildren(h("div", { class: "msg bad" }, er.message)); }
+  }
+  function drawPreview() {
+    const p = S.preview; if (!p) return;
+    const kids = [h("div", { class: "msg " + (p.ok ? "ok" : "bad") }, `${p.total} rows read. ${p.ok} ready to add (${p.will_add} new, ${p.will_update} already registered and will be updated).${p.problem_count ? ` ${p.problem_count} need attention.` : ""}`)];
+    if (p.problem_count) {
+      kids.push(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Row"), h("th", {}, "ID"), h("th", {}, "Name"), h("th", {}, "Problem"))),
+        h("tbody", {}, p.problems.slice(0, 50).map((x) => h("tr", {}, h("td", {}, x.row), h("td", {}, x.id), h("td", {}, x.name), h("td", {}, x.issue))))));
+      kids.push(h("p", { class: "hint" }, "Fix these in your file and choose it again, or add the good ones now and fix the rest later. If the problem is a missing class or arm, pick one in the boxes above and choose the file again."));
+    }
+    if (p.ok) kids.push(h("div", { class: "actions" }, h("button", { class: "btn", type: "button", id: "addbtn", on: { click: doImport } }, `Add ${p.ok} pupil${p.ok === 1 ? "" : "s"}`)));
+    result.replaceChildren(...kids);
+  }
+  async function doImport() {
+    try {
+      const r = await api("/api/register/import", { method: "POST", body: fd(S.upload) });
+      await refresh(); S.upload = null; S.preview = null;
+      setBanner(r.unplaced.length ? "warn" : "ok", `Done. ${r.added} added, ${r.updated} updated${r.skipped ? `, ${r.skipped} skipped` : ""}. Your class sheets and Word class registers are up to date.`);
+      render();
+    } catch (er) { result.replaceChildren(h("div", { class: "msg bad" }, er.message)); }
+  }
+  const one = { id: "", name: "", cls: cfg.classes[0].name, arm: cfg.classes[0].arms[0] };
+  const oneCls = h("select", { on: { change: (e) => { one.cls = e.target.value; const c = cfg.classes.find((k) => k.name === one.cls); oneArm.replaceChildren(...c.arms.map((a) => h("option", { value: a }, a))); one.arm = c.arms[0]; } } }, cfg.classes.map((c) => h("option", { value: c.name }, c.name)));
+  const oneArm = h("select", { on: { change: (e) => { one.arm = e.target.value; } } }, cfg.classes[0].arms.map((a) => h("option", { value: a }, a)));
+  const oneMsg = h("div", {});
+  const q = h("input", { type: "text", placeholder: "Search by name or ID", value: S.pupilQ, on: { input: async (e) => { S.pupilQ = e.target.value; await drawList(); } } });
+  const listBox = h("div", {});
+  async function drawList() {
+    const r = await api("/api/pupils?limit=60&q=" + encodeURIComponent(S.pupilQ));
+    listBox.replaceChildren(h("p", { class: "muted small" }, `${r.total} pupil${r.total === 1 ? "" : "s"}${r.total > r.pupils.length ? " (showing the first " + r.pupils.length + ")" : ""}`),
+      r.pupils.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "ID"), h("th", {}, "Name"), h("th", {}, "Class"))),
+        h("tbody", {}, r.pupils.map((s) => h("tr", {}, h("td", {}, s.id), h("td", {}, s.name), h("td", {}, `${s.class} ${s.arm}`))))) : null);
+  }
+  out.push(
+    h("div", { class: "card" }, h("h2", {}, "Add pupils from a list"),
+      h("p", { class: "muted" }, "Use an Excel or CSV file with the columns Student ID, Student Name, Class and Arm. Adding the same ID again updates that pupil. It never makes a duplicate."),
+      h("div", { class: "actions", style: "margin-top:0" }, h("a", { class: "btn ghost", href: "/api/register/template" }, "Download the Excel template")),
+      h("div", { class: "row" }, field("If your file has no Class column, put pupils in", classSel, null, true), field("If your file has no Arm column, use arm", armSel, null, true)),
+      field("Choose your file", fileIn), result),
+    h("div", { class: "card" }, h("h2", {}, "Add one pupil"),
+      h("div", { class: "row" }, field("Student ID", h("input", { type: "text", on: { input: (e) => { one.id = e.target.value; } } })), field("Student name", h("input", { type: "text", on: { input: (e) => { one.name = e.target.value; } } }))),
+      h("div", { class: "row" }, field("Class", oneCls), field("Arm", oneArm)),
+      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", on: { click: async () => {
+        try { const r = await post("/api/pupils", one); await refresh(); setBanner("ok", r.added ? "Pupil added." : "Pupil updated."); render(); }
+        catch (er) { oneMsg.replaceChildren(h("div", { class: "msg bad" }, er.message)); } } } }, "Add pupil")), oneMsg),
+    h("div", { class: "card" }, h("h2", {}, "Pupils on the register"), field("Find a pupil", q), listBox));
+  setTimeout(drawList, 0);
+  return out;
+}
+function tabFiles() {
+  const sv = S.server;
+  const groups = {};
+  sv.files.forEach((f) => { (groups[f.folder || "School"] = groups[f.folder || "School"] || []).push(f); });
+  const label = { register: "Master register (Excel)", workbook: "Class workbook (Excel)", class_register: "Class register (Word)" };
+  const msg = h("div", {});
+  return [
+    h("div", { class: "card" }, h("h2", {}, "Update the class sheets"),
+      h("p", { class: "muted" }, "After you add or change pupils in the master register file, press this. Names and IDs flow into every class workbook and Word register. Scores you typed are never touched."),
+      h("div", { class: "actions", style: "margin-top:0" }, h("button", { class: "btn", type: "button", on: { click: async () => {
+        msg.replaceChildren(h("span", { class: "spin" }), " Updating…");
+        try { const r = await post("/api/sync"); await refresh(); msg.replaceChildren(h("div", { class: "msg " + (r.unplaced.length ? "warn" : "ok") }, `Updated ${r.synced.length} class sheet${r.synced.length === 1 ? "" : "s"}.${r.unplaced.length ? ` ${r.unplaced.length} pupil(s) have a class or arm that is not in your setup.` : ""}`)); }
+        catch (er) { msg.replaceChildren(h("div", { class: "msg bad" }, er.message)); } } } }, "Update from the register")), msg),
+    ...Object.entries(groups).map(([folder, fs]) => h("div", { class: "card" }, h("h3", {}, folder),
+      fs.map((f) => h("div", { class: "file" }, h("div", { class: "nm" }, f.name), h("span", { class: "tag" }, label[f.kind]), h("a", { class: "btn ghost", href: "/api/download?path=" + encodeURIComponent(f.path) }, "Download"))))),
+    h("div", { class: "card" }, h("h3", {}, "Start fresh"), h("p", { class: "muted small" }, "Rebuilds every class workbook from your setup. This erases scores already typed into the workbooks on this computer."),
+      h("button", { class: "btn danger", type: "button", on: { click: async () => {
+        if (!confirm("This will erase all scores typed into the class workbooks. Continue?")) return;
+        try { await post("/api/build", { force: true }); await refresh(); setBanner("ok", "All class workbooks were rebuilt."); render(); } catch (er) { alert(er.message); } } } }, "Rebuild all workbooks")),
+  ];
+}
+function tabPrint() {
+  const sv = S.server;
+  const books = sv.arms.filter((a) => a.workbook);
+  const sel = h("select", {}, books.map((a) => h("option", { value: a.workbook }, `${a.class} · ${a.arm}`)));
+  const pup = h("select", {}, h("option", { value: "" }, "(the pupil already chosen in the workbook)"));
+  const result = h("div", {});
+  async function loadPupils() {
+    const a = books.find((b) => b.workbook === sel.value);
+    const r = await api("/api/pupils?limit=500");
+    pup.replaceChildren(h("option", { value: "" }, "(the pupil already chosen in the workbook)"),
+      ...r.pupils.filter((s) => a && s.class === a.class && s.arm === a.arm).map((s) => h("option", { value: s.id }, `${s.name} (${s.id})`)));
+  }
+  sel.addEventListener("change", loadPupils);
+  setTimeout(loadPupils, 0);
+  return [
+    h("div", { class: "card" }, h("h2", {}, "Print"),
+      h("p", { class: "muted" }, "Your work stays in Excel. Make a PDF only when you want paper: it contains the report sheet and the broadsheet."),
+      !sv.can_print_pdf ? h("div", { class: "msg warn" }, "PDF printing needs LibreOffice, which is not installed on this computer. You can still print directly from Excel (the Report sheet is already set up for A4).") : null,
+      books.length ? [field("Class", sel), field("Pupil", pup, "Choose one pupil for a single report sheet.", true),
+        h("div", { class: "actions" }, h("button", { class: "btn", type: "button", disabled: !sv.can_print_pdf, on: { click: async () => {
+          result.replaceChildren(h("span", { class: "spin" }), " Making the PDF…");
+          try { const r = await post("/api/pdf", { workbook: sel.value, pupil_id: pup.value || null });
+            result.replaceChildren(h("div", { class: "msg ok" }, "Your PDF is ready. ", h("a", { href: "/api/download?path=" + encodeURIComponent(r.path) }, "Download " + r.name))); }
+          catch (er) { result.replaceChildren(h("div", { class: "msg bad" }, er.message)); } } } }, "Make PDF")), result] : h("p", {}, "No class workbooks yet.")),
+  ];
+}
+function tabSettings() {
+  return [h("div", { class: "card" }, h("h2", {}, "School setup"),
+    h("p", { class: "muted" }, "Change your school details, classes, subjects or grading scale."),
+    h("div", { class: "msg warn" }, "Class workbooks that already exist keep the structure they were built with, so scores are safe. To apply a changed term or scoring style to an existing class, use Rebuild in My files. That erases scores typed in that workbook."),
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", on: { click: () => { S.draft = draftFromConfig(S.server.config); S.step = 0; S.err = null; render(); } } }, "Edit school setup")),
+    h("p", { class: "muted small", style: "margin-top:20px" }, "Your files are stored on this computer in: " + S.server.workspace + "   (version " + S.server.version + ")"))];
+}
+function renderDash() {
+  const app = $("#app");
+  app.append(banner());
+  const map = { home: tabHome, pupils: tabPupils, files: tabFiles, print: tabPrint, settings: tabSettings };
+  const content = map[S.tab]();
+  if (S.tab === "home") app.append(...content); else app.append(...content);
+}
+function render() {
+  const app = $("#app");
+  app.replaceChildren();
+  renderBar();
+  try {
+    if (!S.server.configured && S.step < 0) renderWelcome();
+    else if (S.step >= 0) renderWizard();
+    else renderDash();
+  } catch (e) {
+    app.replaceChildren(h("div", { class: "card" }, h("div", { class: "msg bad" }, "The page had a problem. Please refresh it."), h("pre", { class: "small" }, String(e && e.message))));
+  }
+}
+(async () => { try { await refresh(); render(); } catch (e) { $("#app").replaceChildren(h("div", { class: "card" }, "Could not reach the program. Is it still running?")); } })();
+</script>
+</body>
+</html>

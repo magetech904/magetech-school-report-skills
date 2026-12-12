@@ -1,0 +1,100 @@
+import argparse
+import sys
+
+from pathlib import Path
+
+from . import config, export, intake, pipeline, scaffold, terms
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="magetech-report")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate"); v.add_argument("config"); v.add_argument("--allow-placeholders", action="store_true")
+    s = sub.add_parser("scaffold"); s.add_argument("config"); s.add_argument("--out", default="output")
+    i = sub.add_parser("intake"); i.add_argument("config", nargs="?")
+    d = sub.add_parser("demo"); d.add_argument("config"); d.add_argument("--out", default="demo")
+    b = sub.add_parser("build"); b.add_argument("config"); b.add_argument("--out", default="output"); b.add_argument("--force", action="store_true")
+    y = sub.add_parser("sync"); y.add_argument("config"); y.add_argument("--out", default="output")
+    f = sub.add_parser("pdf"); f.add_argument("workbook"); f.add_argument("--out", default="pdf"); f.add_argument("--pupil"); f.add_argument("--sheets", default="Report,Broadsheet")
+    w = sub.add_parser("web", help="open the local web interface")
+    w.add_argument("--workspace", default="magetech_workspace"); w.add_argument("--port", type=int, default=8765); w.add_argument("--no-browser", action="store_true")
+    t = sub.add_parser("term-info"); t.add_argument("term", type=int); t.add_argument("--style", default="auto")
+    a = p.parse_args(argv)
+
+    if a.cmd == "term-info":
+        for c in terms.components(a.term, a.style):
+            print(f"{c.label}: {c.max_marks}")
+        print(f"Total: {terms.total_max(a.term, a.style)}")
+        return 0
+
+    if a.cmd == "intake":
+        cfg = config.load(a.config) if a.config else {}
+        gaps = intake.missing(cfg)
+        if not gaps:
+            print("Intake complete"); return 0
+        print("Ask the user:")
+        for g in gaps: print(f" - [{g['field']}] {g['question']}")
+        return 2
+
+    if a.cmd == "web":
+        try:
+            import uvicorn
+            from .web.app import create_app
+        except ImportError:
+            print('The web interface needs extra packages. Run:  pip install "magetech-report[web]"')
+            return 1
+        import threading, webbrowser
+        url = f"http://127.0.0.1:{a.port}"
+        print(f"Magetech School Reports is starting.\nOpen {url} in your browser (it should open by itself).\nYour files are kept in: {Path(a.workspace).resolve()}\nPress Ctrl+C to stop.")
+        if not a.no_browser:
+            threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+        uvicorn.run(create_app(a.workspace), host="127.0.0.1", port=a.port, log_level="warning")
+        return 0
+
+    if a.cmd == "pdf":
+        print(export.print_pdf(a.workbook, a.out, tuple(x.strip() for x in a.sheets.split(",")), a.pupil))
+        return 0
+
+    if a.cmd in ("build", "sync"):
+        cfg = config.load(a.config)
+        errs = config.validate(cfg)
+        if errs:
+            print("Config problems:"); [print(" -", e) for e in errs]
+            return 1
+        base = Path(a.config).resolve().parent
+        if a.cmd == "build":
+            created, skipped = pipeline.build_real(cfg, a.out, base, a.force)
+            for p_ in created: print("created ", p_)
+            for p_ in skipped: print("kept    ", p_, "(already exists; use `sync` to update pupils, or --force to rebuild)")
+            print("Add pupils to Student_Register.xlsx any time, then run: magetech-report sync", a.config, "--out", a.out)
+            return 0
+        res = pipeline.sync_all(cfg, a.out, base)
+        for p_, n in res["synced"]: print(f"synced {n:>3} pupils  {p_}")
+        for p_ in res["missing"]: print("not built yet:", p_)
+        for s_ in res["unassigned"]: print(f"NOT PLACED: {s_['id']} {s_['name']} (class '{s_['class']}', arm '{s_['arm']}' is not in the school setup)")
+        return 0
+
+    if a.cmd == "demo":
+        cfg = config.load(a.config)
+        errs = config.validate(cfg)
+        if errs:
+            print("Config problems:"); [print(" -", e) for e in errs]
+            return 1
+        for p_ in pipeline.build_all(cfg, a.out, with_demo_scores=True, base=Path(a.config).resolve().parent):
+            print(p_)
+        return 0
+
+    cfg = config.load(a.config)
+    errs = config.validate(cfg, allow_placeholders=(a.cmd == "scaffold") or getattr(a, "allow_placeholders", False))
+    if errs:
+        print("Config problems:"); [print(" -", e) for e in errs]
+        return 1
+    if a.cmd == "validate":
+        print("Config OK"); return 0
+    for path in scaffold.create_folders(cfg, a.out):
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

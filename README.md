@@ -26,20 +26,25 @@ A school gives its details once. The system produces a master student register, 
   - **Settings**: school details, term dates, staff names and the grading scale.
 - **Word class register** per arm, generated from the master register.
 
-## Term rules (built in)
-| Term | Components |
+## Scoring styles
+Each school picks its style once (`academic.assessment_style`). The intake asks for it.
+| Style | Components |
 |---|---|
-| 1st | CA 40 + Exam 60 = 100 |
-| 2nd and 3rd | CA1 20 + CA2 20 + Exam 60 = 100 |
+| `one_ca` | one CA over 40 + Exam 60 = 100, any term |
+| `two_ca` | CA1 20 + CA2 20 + Exam 60 = 100, any term |
+| `auto` | follow the term: 1st term `one_ca`, 2nd and 3rd term `two_ca` |
 
 ## Requirements
 - Python 3.10 or newer
 - Microsoft Excel or LibreOffice to open the workbooks
 - Optional, for previews and PDF export: LibreOffice (`soffice`) and `pdftoppm` (poppler)
 
-## Quick start
+## Easiest way: the local web app
+For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps, then lets you add pupils, download your Excel and Word files, and print. Pupils can be added later. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
+
+## Quick start (command line)
 ```bash
-git clone https://github.com/magetech904/magetech-school-report-skills.git
+git clone https://github.com/<your-account>/magetech-school-report-skills.git
 cd magetech-school-report-skills
 pip install -e .
 
@@ -49,17 +54,25 @@ magetech-report demo examples/fmis-demo.config.json --out demo
 Open `demo/Prep 1/Prep1Upper.xlsx`. The first sheet is the report card.
 
 ## Use it for your own school
-1. Run the intake. It lists every detail still needed:
+1. **Intake.** The tool lists every detail it still needs (name, logo, motto, colors, address, phones, session, term, scoring style, classes, arms, grading scale, subjects). An AI agent asks you these in plain language.
    ```bash
-   magetech-report intake            # starts from nothing
    magetech-report intake school.config.json
    ```
-   Details collected: school name, logo, motto, colors, address, phones, session, term, classes, arms, grading scale, subjects per class, and a reference image of your report card.
-2. Validate: `magetech-report validate school.config.json`
-3. Build folders: `magetech-report scaffold school.config.json --out output`
-4. Build workbooks: see [docs/CONFIG.md](docs/CONFIG.md) and `examples/fmis-demo.config.json` for a complete config.
-
-When an AI agent runs this repo, it starts with the **intake-skill** and asks you these questions. It never guesses.
+2. **Build.** Creates `Student_Register.xlsx`, one folder per class, one workbook per arm, and a Word class register per arm. **The register can be empty.** Existing workbooks are never overwritten.
+   ```bash
+   magetech-report build school.config.json --out output
+   ```
+3. **Add pupils whenever you are ready.** Type or paste them into `Student_Register.xlsx`, then sync. Names and IDs flow into every broadsheet, report card and Word class register. Pupils whose class or arm is not in the setup are listed so nothing is lost silently.
+   ```bash
+   magetech-report sync school.config.json --out output
+   ```
+4. **Enter scores** in each arm's `Broadsheet` sheet. The report card (first sheet) fills itself.
+5. **Print.** Work stays in Excel. Only when you want paper, make a PDF of the report card and broadsheet (or one pupil's card):
+   ```bash
+   magetech-report pdf "output/Prep 1/Prep1Upper.xlsx" --out pdf
+   magetech-report pdf "output/Prep 1/Prep1Upper.xlsx" --out pdf --pupil FMIS-3367
+   ```
+   Needs LibreOffice installed.
 
 ## Skills and agents
 | Skill | Purpose | Agents |
@@ -81,10 +94,14 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | Area | Status |
 |---|---|
 | Intake, config validation, term logic, folder scaffold | Done, tested |
-| Student register, arm workbook, report card, Word class register | Done for the demo, tested (14 tests) |
+| Student register, arm workbook, report card, Word class register | Done, tested |
+| Build with an empty register, then `sync` pupils in later | Done, tested |
+| Scoring style choice (one CA or two CAs) | Done, tested |
+| PDF of report card and broadsheet (whole class sheet or one pupil) | Done, tested with LibreOffice |
 | Register sync into an arm's Register sheet | Done, tested |
-| Bulk PDF export for every pupil | Not finished |
+| One PDF per pupil for a whole class in one go | Not finished |
 | MCP server | Written, not tested with a live client |
+| Local web app (setup wizard, pupils, files, print) | Done: API tests plus a scripted run of the whole wizard in a simulated browser. Not yet checked by eye in Chrome/Edge |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

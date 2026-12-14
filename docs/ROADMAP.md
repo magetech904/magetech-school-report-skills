@@ -19,3 +19,11 @@ The items below are collected from the user by `intake-skill` at build time, not
 ## 1.0.2
 Done: scoring style choice, empty-register build, sync, PDF printing for sheets or one pupil.
 Next: one PDF per pupil for a whole class, beginner web interface (see WEB_APP_PLAN.md), MCP live-client test, Excel verification.
+
+## 1.1.1
+Done: robust logo pipeline (CMYK/WebP/BMP/TIFF photos normalised to PNG, 10 MB, client-side
+shrink), logo resolution by file name so reports never lose the crest, in-memory pupil template,
+friendly build/config errors with server-side logging, recovery button on Home when class files
+are missing, automatic free-port choice for `magetech-report web`, faster empty-register build.
+Next: one PDF per pupil for a whole class, MCP live-client test, check the web app by eye in
+Chrome/Edge on a real school machine, verify the workbooks in Microsoft Excel.

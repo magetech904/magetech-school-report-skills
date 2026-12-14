@@ -6,6 +6,20 @@ from pathlib import Path
 from . import config, export, intake, pipeline, scaffold, terms
 
 
+def free_port(start, count=20):
+    """Return the first port in ``start .. start+count-1`` that can be bound, or None."""
+    import socket
+
+    for port in range(start, start + count):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    return None
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="magetech-report")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -43,12 +57,17 @@ def main(argv=None):
         except ImportError:
             print('The web interface needs extra packages. Run:  pip install "magetech-report[web]"')
             return 1
-        import threading, webbrowser
-        url = f"http://127.0.0.1:{a.port}"
+        import logging, threading, webbrowser
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+        port = free_port(a.port)
+        if port is None:
+            print(f"Ports {a.port} to {a.port + 19} are all busy. Close another copy of this app, then try again.")
+            return 1
+        url = f"http://127.0.0.1:{port}"
         print(f"Magetech School Reports is starting.\nOpen {url} in your browser (it should open by itself).\nYour files are kept in: {Path(a.workspace).resolve()}\nPress Ctrl+C to stop.")
         if not a.no_browser:
             threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-        uvicorn.run(create_app(a.workspace), host="127.0.0.1", port=a.port, log_level="warning")
+        uvicorn.run(create_app(a.workspace), host="127.0.0.1", port=port, log_level="warning")
         return 0
 
     if a.cmd == "pdf":

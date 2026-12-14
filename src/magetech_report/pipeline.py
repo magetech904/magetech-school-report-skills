@@ -1,7 +1,15 @@
 """End-to-end build used by the CLI: master register, arm workbooks, Word class registers."""
 from pathlib import Path
 
-from . import broadsheet, classdoc, config, demo, register, scaffold, terms
+from . import broadsheet, classdoc, config, demo, logo as logo_mod, register, scaffold, terms
+
+
+def _refresh_logo(cfg, base):
+    """Point the config at the logo file that is really on disk (assets/logo.*)."""
+    try:
+        logo_mod.refresh(cfg, base)
+    except Exception:  # a bad logo path must never block a build
+        pass
 
 
 def build_all(cfg, out_dir, students=None, with_demo_scores=False, base="."):
@@ -9,6 +17,7 @@ def build_all(cfg, out_dir, students=None, with_demo_scores=False, base="."):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     cfg = dict(cfg); cfg["_base"] = str(base)
+    _refresh_logo(cfg, base)
     cls0 = cfg["classes"][0]
     if students is None:
         d = cfg.get("demo", {})
@@ -46,6 +55,7 @@ def build_real(cfg, out_dir, base=".", force=False):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     cfg = dict(cfg); cfg["_base"] = str(base)
+    _refresh_logo(cfg, base)
     master = out / "Student_Register.xlsx"
     if not master.exists():
         register.build_master(cfg, [], master)
@@ -71,6 +81,7 @@ def sync_all(cfg, out_dir, base="."):
 
     Returns {"synced": [(path, n)], "missing": [paths not built yet], "unassigned": [pupils whose class/arm is not in the config]}."""
     out = Path(out_dir)
+    _refresh_logo(cfg, base)
     master = out / "Student_Register.xlsx"
     if not master.exists():
         raise FileNotFoundError(f"{master} not found. Run `build` first.")

@@ -1,11 +1,30 @@
 """Suggest two brand colours from a logo image (best effort; the user can always change them)."""
 import colorsys
+import logging
+
+log = logging.getLogger("magetech_report.colors")
+
+DEFAULT = {"primary": "#1F3A5F", "secondary": "#C9A227"}
 
 
 def suggest(path):
+    """Return two hex colours picked from the picture at ``path``.
+
+    Never raises: a school must still be able to save its logo even if the
+    colours cannot be guessed.
+    """
+    try:
+        return _suggest(path)
+    except Exception:  # the logo already uploaded fine; colours are best effort
+        log.warning("Could not pick colours from the school logo", exc_info=True)
+        return dict(DEFAULT)
+
+
+def _suggest(path):
     from PIL import Image
 
-    im = Image.open(path).convert("RGB")
+    with Image.open(path) as opened:
+        im = opened.convert("RGB")
     im.thumbnail((120, 120))
     counts = {}
     for px in im.getdata():
@@ -16,7 +35,7 @@ def suggest(path):
         key = (r // 24, g // 24, b // 24)
         counts[key] = counts.get(key, 0) + 1
     if not counts:
-        return {"primary": "#1F3A5F", "secondary": "#C9A227"}
+        return dict(DEFAULT)
     ranked = sorted(counts, key=counts.get, reverse=True)[:12]
     cols = [tuple(min(255, k * 24 + 12) for k in key) for key in ranked]
 

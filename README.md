@@ -38,9 +38,11 @@ Each school picks its style once (`academic.assessment_style`). The intake asks 
 - Python 3.10 or newer
 - Microsoft Excel or LibreOffice to open the workbooks
 - Optional, for previews and PDF export: LibreOffice (`soffice`) and `pdftoppm` (poppler)
+- For the web app: any modern browser. School logo: PNG, JPG, WebP, BMP, GIF or TIFF up to 10 MB
+  (large phone photos are shrunk automatically)
 
 ## Easiest way: the local web app
-For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps, then lets you add pupils, download your Excel and Word files, and print. Pupils can be added later. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
+For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps, then lets you add pupils, download your Excel and Word files, and print. Pupils can be added later. If port 8765 is already in use it opens on the next free port. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
 
 ## Quick start (command line)
 ```bash
@@ -101,10 +103,25 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | Register sync into an arm's Register sheet | Done, tested |
 | One PDF per pupil for a whole class in one go | Not finished |
 | MCP server | Written, not tested with a live client |
-| Local web app (setup wizard, pupils, files, print) | Done: API tests plus a scripted run of the whole wizard in a simulated browser. Not yet checked by eye in Chrome/Edge |
+| Local web app (setup wizard, pupils, files, print) | Done: API tests plus a scripted run of the whole wizard in a simulated browser. 1.1.1 fixes CMYK/huge/WebP logos not generating files, stale logo paths, the pupil template download and the missing-files recovery path. Not yet checked by eye in Chrome/Edge |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Troubleshooting
+- **A logo will not upload.** Use PNG or JPG (WebP, BMP, GIF and TIFF also work). The page shrinks
+  big phone photos itself; the limit is 10 MB. If a picture is still refused, open it and save it
+  again as PNG, then choose it.
+- **The report files did not appear.** Open **Home** and press **Create the class files** (shown
+  when the setup is saved but the workbooks are missing). Files are under
+  `magetech_workspace/output/`, one folder per class. If Windows or antivirus blocks the folder,
+  move the app somewhere like `C:\magetech` and try again.
+- **The browser page is blank or cannot connect.** Start the app again and use the address it
+  prints; 8765 may already be used by another program, in which case the app picks the next port.
+- **PDF printing is unavailable.** That needs LibreOffice on the computer. Print from Excel
+  meanwhile; the report sheet is already set up for A4.
+- **Nothing changed after a new logo or pupil.** The workbooks are files on the computer: press
+  **Update from the register** in **My files**, or download the workbook again.
 
 ## Design rules
 1. School details come only from the config. Nothing school-specific is hardcoded in the code.

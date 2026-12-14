@@ -50,6 +50,16 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .classcard{border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px;background:#fbfcfd}
 .logo-prev{width:84px;height:84px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
+.logo-wrap{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap;margin-top:2px}
+.logo-card{display:flex;gap:16px;align-items:center;flex:1;min-width:270px;padding:14px;border:2px dashed #c5ccd6;border-radius:var(--r);background:#fbfcfd;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.logo-card:hover,.logo-card:focus-visible{border-color:var(--accent);background:var(--soft)}
+.logo-card.drag{border-color:var(--accent);border-style:solid;background:var(--soft)}
+.logo-card .ph{width:84px;height:84px;flex:0 0 auto;border:1px dashed #c5ccd6;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:30px;line-height:1}
+.logo-card .lt{min-width:0;display:block}
+.logo-card .lt b{display:block;font-size:16px}
+.logo-card .hint{display:block;margin-top:2px}
+.logo-side{min-width:200px;flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.logo-side .msg{margin:0}
 .swatch{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .swatch input[type=color]{width:56px;height:44px;border:1px solid #c5ccd6;border-radius:8px;padding:2px;background:#fff}
 .file{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -95,11 +105,23 @@ async function api(path, opts) {
 }
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 
-const S = { server: null, tab: "home", step: -1, draft: null, banner: null, upload: null, preview: null, busy: false, pdf: null, pupilQ: "", err: null };
+const S = { server: null, tab: "home", step: -1, draft: null, banner: null, upload: null, preview: null, busy: false, pdf: null, pupilQ: "", err: null,
+  bootError: null, logoBusy: false, logoSrc: null, logoErr: null, logoMsg: null, build: { busy: false, msg: null } };
 const STEPS = ["School", "Term & scoring", "Classes", "Grading", "Review"];
 const splitList = (s) => String(s).split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 const splitSubjects = (s) => String(s).includes("\n") ? String(s).split("\n").map((x) => x.trim()).filter(Boolean) : splitList(s);
 
+const STANDARD_GRADING = [
+  { min: 70, grade: "A", remark: "Excellent" },
+  { min: 60, grade: "B", remark: "Very Good" },
+  { min: 50, grade: "C", remark: "Good" },
+  { min: 40, grade: "D", remark: "Fair" },
+  { min: 0, grade: "E", remark: "Poor" },
+];
+function defaultGrading() {
+  const g = S.server && S.server.default_grading;
+  return Array.isArray(g) && g.length ? g.map((x) => ({ ...x })) : STANDARD_GRADING.map((x) => ({ ...x }));
+}
 function blankDraft() {
   const y = new Date().getFullYear();
   return {
@@ -109,8 +131,8 @@ function blankDraft() {
     staff: { class_teacher: "", head_teacher: "" },
     classes: [{ name: "", arms: "", subjects: "" }],
     arm_capacity: 40,
-    grading: S.server.default_grading.map((g) => ({ ...g })),
-    logoDone: S.server.has_logo,
+    grading: defaultGrading(),
+    logoDone: !!(S.server && S.server.has_logo),
   };
 }
 function draftFromConfig(c) {
@@ -139,7 +161,15 @@ function draftToConfig(d) {
     grading: d.grading.map((g) => ({ min: Number(g.min), grade: String(g.grade).trim(), remark: String(g.remark).trim() })),
   };
 }
-async function refresh() { S.server = await api("/api/state"); }
+async function refresh() {
+  const sv = await api("/api/state");
+  if (!sv || typeof sv !== "object" || Array.isArray(sv)) throw new Error("The program sent an answer we did not understand. Please try again.");
+  if (!Array.isArray(sv.arms)) sv.arms = [];
+  if (!Array.isArray(sv.files)) sv.files = [];
+  if (typeof sv.warning !== "string") delete sv.warning;
+  S.server = sv;
+  return sv;
+}
 
 // ---------- chrome ----------
 function renderBar() {
@@ -168,21 +198,162 @@ function text(obj, key, ph, type) {
 }
 function saveDraft() { try { localStorage.setItem("magetech_draft", JSON.stringify(S.draft)); } catch (e) { /* ignore */ } }
 
+// ---------- logo upload (drag & drop, instant preview, shrink big photos) ----------
+const LOGO_EXT = /\.(png|jpe?g|jfif|webp|bmp|gif|tiff?)$/i;
+const UPLOAD_MAX = 10 * 1024 * 1024;
+const SHRINK_ABOVE = 1.5 * 1024 * 1024;
+const MAX_SIDE = 1600;
+function looksLikeImage(f) {
+  if (!f) return false;
+  if (f.type && f.type.indexOf("image/") === 0) return true;
+  return LOGO_EXT.test(f.name || "");
+}
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+    img.src = url;
+  });
+}
+function drawToCanvas(img, maxSide, whiteBg) {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  const ctx = canvas.getContext("2d");
+  if (whiteBg) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return { canvas, ctx };
+}
+function canvasBlob(canvas, mime, quality) {
+  return new Promise((resolve) => {
+    try { canvas.toBlob((b) => resolve(b || null), mime, quality); } catch (e) { resolve(null); }
+  });
+}
+function canvasHasAlpha(ctx, w, h) {
+  try {
+    const data = ctx.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return true;
+  } catch (e) { return true; }
+  return false;
+}
+function prettySize(n) {
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+  if (n >= 1024) return Math.round(n / 1024) + " KB";
+  return n + " bytes";
+}
+async function prepareLogo(file) {
+  if (!file || !file.size) throw new Error("That file is empty. Please choose a picture.");
+  let img = null;
+  try { img = await loadImageFile(file); } catch (e) { img = null; }
+  if (!img) throw new Error("That file is not a picture we can read. Please choose a PNG, JPG, WebP or GIF image.");
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) throw new Error("That picture has no size. Please choose another one.");
+  const biggest = Math.max(w, h);
+  const needsShrink = file.size > SHRINK_ABOVE || biggest > MAX_SIDE;
+  if (!needsShrink && file.size <= UPLOAD_MAX) {
+    return { blob: file, name: (file.name || "logo").replace(/[^\w.\-]+/g, "_") };
+  }
+  let canvas = drawToCanvas(img, MAX_SIDE, false).canvas;
+  const alpha = canvasHasAlpha(canvas.getContext("2d"), canvas.width, canvas.height);
+  let mime = alpha ? "image/png" : "image/jpeg";
+  let blob = await canvasBlob(canvas, mime, 0.9);
+  if (blob && blob.size > UPLOAD_MAX) {
+    canvas = drawToCanvas(img, 1200, true).canvas;
+    mime = "image/jpeg";
+    blob = await canvasBlob(canvas, mime, 0.85);
+  }
+  if (!blob) throw new Error("We could not prepare that picture. Please try another one.");
+  if (blob.size > UPLOAD_MAX) throw new Error("That picture is still too big after we shrank it (" + prettySize(blob.size) + "). Please use a smaller picture.");
+  return { blob, name: mime === "image/png" ? "logo.png" : "logo.jpg" };
+}
+function adoptLogoColors(d, res) {
+  const c = (res && res.colors) || {};
+  const good = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim());
+  let used = false;
+  if (d && d.colors) {
+    if (good(c.primary)) { d.colors.primary = c.primary.trim().toUpperCase(); used = true; }
+    if (good(c.secondary)) { d.colors.secondary = c.secondary.trim().toUpperCase(); used = true; }
+  }
+  return used;
+}
+async function handleLogoFile(file) {
+  if (S.logoBusy || !file) return;
+  S.logoErr = null; S.logoMsg = null;
+  S.logoBusy = true;
+  if (looksLikeImage(file)) { try { S.logoSrc = URL.createObjectURL(file); } catch (e) { S.logoSrc = null; } }
+  render();
+  try {
+    const prepared = await prepareLogo(file);
+    const fd = new FormData();
+    fd.append("file", prepared.blob, prepared.name);
+    const res = await api("/api/logo", { method: "POST", body: fd });
+    let colours = false;
+    if (S.draft) { S.draft.logoDone = true; colours = adoptLogoColors(S.draft, res); saveDraft(); }
+    S.logoMsg = colours ? "Logo added. Colours picked from your logo." : "Logo added.";
+    S.logoErr = null;
+    await refresh();
+  } catch (e) {
+    S.logoErr = (e && e.message) || "We could not add that logo. Please try again.";
+  }
+  if (S.logoSrc) { try { URL.revokeObjectURL(S.logoSrc); } catch (e) { /* ignore */ } }
+  S.logoSrc = null; S.logoBusy = false;
+  render();
+}
+async function removeLogo() {
+  if (S.logoBusy) return;
+  if (!confirm("Remove the school logo? Report sheets will have no logo until you add one again.")) return;
+  S.logoBusy = true; S.logoErr = null; S.logoMsg = null; render();
+  try {
+    const r = await fetch("/api/logo", { method: "DELETE" });
+    if (!r.ok) throw new Error("This version could not remove the logo. To change it, choose a new picture instead.");
+    if (S.draft) S.draft.logoDone = false;
+    saveDraft();
+    await refresh();
+    S.logoMsg = "Logo removed.";
+  } catch (e) {
+    S.logoErr = (e && e.message) || "We could not remove the logo.";
+  }
+  S.logoBusy = false;
+  render();
+}
 function stepSchool(d) {
-  const logoBox = h("div", {});
-  const showLogo = () => {
-    logoBox.replaceChildren(d.logoDone ? h("img", { class: "logo-prev", src: "/api/logo?t=" + Date.now(), alt: "Your logo" }) : h("p", { class: "muted small" }, "No logo yet."));
-  };
-  showLogo();
-  const file = h("input", { type: "file", accept: ".png,.jpg,.jpeg", on: { change: async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    const fd = new FormData(); fd.append("file", f);
-    try {
-      const res = await api("/api/logo", { method: "POST", body: fd });
-      d.logoDone = true; d.colors.primary = res.colors.primary; d.colors.secondary = res.colors.secondary;
-      S.err = null; saveDraft(); await refresh(); render();
-    } catch (er) { S.err = er.message; render(); }
-  } } });
+  const fileIn = h("input", { type: "file", id: "logo-file", hidden: true, accept: ".png,.jpg,.jpeg,.jfif,.webp,.bmp,.gif,.tif,.tiff,image/*",
+    on: { change: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) handleLogoFile(f); } } });
+  let thumb;
+  if (S.logoSrc) thumb = h("img", { class: "logo-prev", src: S.logoSrc, alt: "The logo you chose" });
+  else if (d.logoDone && S.server && S.server.has_logo) thumb = h("img", { class: "logo-prev", src: "/api/logo?t=" + Date.now(), alt: "Your school logo" });
+  else thumb = h("span", { class: "ph", "aria-hidden": "true" }, "＋");
+  const card = h("button", { class: "logo-card", type: "button", id: "logo-card", title: "Choose a picture file for your school logo",
+    on: {
+      click: () => fileIn.click(),
+      dragover: (e) => { e.preventDefault(); card.classList.add("drag"); },
+      dragleave: () => card.classList.remove("drag"),
+      drop: (e) => {
+        e.preventDefault(); card.classList.remove("drag");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleLogoFile(f);
+      },
+    } },
+    thumb,
+    h("span", { class: "lt" },
+      h("b", {}, "School logo"),
+      h("span", { class: "hint" }, "Click to choose a picture, or drop one here."),
+      h("span", { class: "hint" }, "PNG, JPG, WebP or GIF, up to 10 MB. Big phone photos are shrunk for you.")));
+  const status = S.logoBusy
+    ? h("div", { class: "msg info", id: "logo-status" }, h("span", { class: "spin" }), " Uploading logo…")
+    : S.logoErr ? h("div", { class: "msg bad", id: "logo-status" }, S.logoErr)
+    : S.logoMsg ? h("div", { class: "msg ok", id: "logo-status" }, S.logoMsg)
+    : h("div", { class: "hint", id: "logo-status" }, d.logoDone ? "Your logo is saved. Choose another picture to replace it." : "No logo yet. You can add one now or later.");
+  const removeBtn = (d.logoDone || (S.server && S.server.has_logo)) && !S.logoBusy
+    ? h("button", { class: "btn ghost", type: "button", on: { click: removeLogo } }, "Remove logo") : null;
   return [
     h("h2", {}, "Tell us about your school"),
     h("p", { class: "muted" }, "This is printed at the top of every report sheet."),
@@ -190,11 +361,12 @@ function stepSchool(d) {
     field("Motto", text(d.school, "motto", "e.g. Knowledge and Discipline"), null, true),
     field("Address", text(d.school, "address", "Street, area, town, state")),
     field("Phone numbers", text(d.school, "phones", "08012345678, 08098765432"), "Put a comma between numbers."),
-    field("School logo", h("div", {}, logoBox, file), "A PNG or JPG picture. We will pick matching colours from it.", true),
+    field("School logo", h("div", { class: "logo-wrap" }, card, fileIn,
+      h("div", { class: "logo-side" }, status, removeBtn)), "A picture file. We pick matching school colours from it, and you can change them below.", true),
     h("label", {}, "School colours"),
     h("div", { class: "swatch" },
-      h("div", {}, h("div", { class: "small" }, "Main colour"), h("input", { type: "color", value: d.colors.primary, on: { input: (e) => { d.colors.primary = e.target.value.toUpperCase(); saveDraft(); } } })),
-      h("div", {}, h("div", { class: "small" }, "Second colour"), h("input", { type: "color", value: d.colors.secondary, on: { input: (e) => { d.colors.secondary = e.target.value.toUpperCase(); saveDraft(); } } })),
+      h("div", {}, h("div", { class: "small" }, "Main colour"), h("input", { type: "color", id: "colour-primary", value: d.colors.primary, on: { input: (e) => { d.colors.primary = e.target.value.toUpperCase(); saveDraft(); } } })),
+      h("div", {}, h("div", { class: "small" }, "Second colour"), h("input", { type: "color", id: "colour-secondary", value: d.colors.secondary, on: { input: (e) => { d.colors.secondary = e.target.value.toUpperCase(); saveDraft(); } } })),
       h("span", { class: "hint" }, "Change them if you like.")),
   ];
 }
@@ -260,7 +432,7 @@ function stepGrading(d) {
     h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "From (score)"), h("th", {}, "Grade"), h("th", {}, "Remark"), h("th", {}))), body),
     h("div", { class: "actions" },
       h("button", { class: "btn ghost", type: "button", on: { click: () => { d.grading.push({ min: 0, grade: "", remark: "" }); saveDraft(); draw(); } } }, "+ Add a row"),
-      h("button", { class: "btn ghost", type: "button", on: { click: () => { d.grading = S.server.default_grading.map((g) => ({ ...g })); saveDraft(); render(); } } }, "Use the standard scale")),
+      h("button", { class: "btn ghost", type: "button", on: { click: () => { d.grading = defaultGrading(); saveDraft(); render(); } } }, "Use the standard scale")),
   ];
 }
 function stepReview(d) {
@@ -309,57 +481,180 @@ function validateStep(d, n) {
   }
   return errs;
 }
+function fileCountMsg(res) {
+  const created = Array.isArray(res && res.created) ? res.created.length : 0;
+  const kept = Array.isArray(res && res.kept) ? res.kept.length : 0;
+  const synced = Array.isArray(res && res.synced) ? res.synced.length : 0;
+  const wb = (n) => `${n} class workbook${n === 1 ? "" : "s"}`;
+  let t = created ? `Your files are ready: ${wb(created)} created` : `Your files are ready: ${kept ? wb(kept) + " already existed and " + (kept === 1 ? "was" : "were") + " kept" : "everything was already up to date"}`;
+  if (created && kept) t += `, ${wb(kept)} already existed and ${kept === 1 ? "was" : "were"} kept`;
+  if (synced) t += `, ${synced} class sheet${synced === 1 ? "" : "s"} updated`;
+  return t + ".";
+}
 async function createSchool() {
+  if (S.busy) return;
   S.busy = true; S.err = null; render();
+  let res = null;
   try {
     await post("/api/config", draftToConfig(S.draft));
-    const res = await post("/api/build", {});
-    try { localStorage.removeItem("magetech_draft"); } catch (e) { /* ignore */ }
+    res = await post("/api/build", {});
+  } catch (e) {
+    S.err = e.list || e.message;   // keep the draft so nothing typed is lost
+    S.busy = false;
+    render();
+    return;
+  }
+  // The files exist now. Clear the draft, land on My files, then refresh the view.
+  clearSavedDraft();
+  S.draft = null;
+  S.step = -1;
+  S.tab = "files";
+  setBanner("ok", fileCountMsg(res) + " The download links are below. You can add your pupils whenever you are ready.");
+  S.busy = false;
+  try {
     await refresh();
-    S.step = -1; S.tab = "pupils";
-    setBanner("ok", `Your school files are ready: ${res.created.length} new class workbook${res.created.length === 1 ? "" : "s"} created${res.kept.length ? `, ${res.kept.length} kept as they were` : ""}. Next, add your pupils, or skip this until you have the list.`);
-  } catch (e) { S.err = e.list || e.message; }
-  S.busy = false; render();
+  } catch (e) {
+    S.bootError = "Your school files were created, but this page could not read the list of files back. Please refresh the page to see them.";
+  }
+  render();
+  try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
 }
 function renderWizard() {
   const app = $("#app");
   if (!S.draft) S.draft = blankDraft();
   const d = S.draft;
   const stepFns = [stepSchool, stepTerm, stepClasses, stepGrading, stepReview];
-  const errBox = S.err ? h("div", { class: "msg bad" }, Array.isArray(S.err) ? h("ul", {}, S.err.map((x) => h("li", {}, x))) : S.err) : null;
+  if (typeof stepFns[S.step] !== "function") S.step = 0;
   const last = S.step === 4;
+  const busy = S.busy || S.logoBusy;
+  const errList = Array.isArray(S.err) ? S.err : (S.err ? [String(S.err)] : []);
+  const errBox = errList.length
+    ? h("div", { class: "msg bad", id: "wizard-err" }, errList.length === 1 ? errList[0] : h("ul", {}, errList.map((x) => h("li", {}, x))))
+    : null;
   app.append(
     h("ol", { class: "steps" }, STEPS.map((s, i) => h("li", { class: i === S.step ? "on" : i < S.step ? "done" : "" }, `${i + 1}. ${s}`))),
-    h("div", { class: "card" }, stepFns[S.step](d), errBox,
+    h("div", { class: "card" },
+      errBox,
+      stepFns[S.step](d),
       h("div", { class: "actions" },
-        S.step > 0 ? h("button", { class: "btn ghost", type: "button", on: { click: () => { S.err = null; S.step--; render(); } } }, "Back") : null,
-        last ? h("button", { class: "btn", type: "button", disabled: S.busy, on: { click: createSchool } }, S.busy ? h("span", { class: "spin" }) : null, S.busy ? "Creating your files…" : "Create my school files")
-             : h("button", { class: "btn", type: "button", on: { click: () => { const e = validateStep(d, S.step); if (e.length) { S.err = e; } else { S.err = null; S.step++; } render(); window.scrollTo(0, 0); } } }, "Next"),
-        S.server.configured ? h("button", { class: "btn ghost", type: "button", on: { click: () => { S.step = -1; S.err = null; S.draft = null; render(); } } }, "Cancel") : null)));
+        S.step > 0 ? h("button", { class: "btn ghost", type: "button", disabled: S.busy, on: { click: () => { S.err = null; S.logoErr = null; S.step--; render(); } } }, "Back") : null,
+        last
+          ? h("button", { class: "btn", type: "button", id: "create-files", disabled: busy, on: { click: createSchool } },
+            S.busy ? h("span", { class: "spin" }) : null, S.busy ? "Creating your files…" : "Create my school files")
+          : h("button", { class: "btn", type: "button", id: "next-step", disabled: busy, on: { click: () => {
+            const errs = validateStep(d, S.step);
+            if (errs.length) { S.err = errs; render(); }
+            else { S.err = null; S.step++; render(); try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+          } } }, S.logoBusy ? "Please wait…" : "Next"),
+        S.server.configured ? h("button", { class: "btn ghost", type: "button", disabled: S.busy, on: { click: () => { S.step = -1; S.err = null; S.logoErr = null; S.logoMsg = null; S.draft = null; render(); } } }, "Cancel") : null),
+      last && S.busy ? h("p", { class: "hint", id: "build-note" }, "Creating your files. Many classes can take a minute, so please leave this page open.") : null,
+      last && !S.busy ? h("p", { class: "hint" }, "Many classes can take a minute.") : null));
+  if (errBox) { try { errBox.scrollIntoView({ block: "center" }); } catch (e) { /* ignore */ } }
+}
+function warningBox() {
+  const w = S.server && S.server.warning;
+  return typeof w === "string" && w.trim() ? h("div", { class: "msg warn", id: "state-warning" }, w.trim()) : null;
 }
 function renderWelcome() {
   $("#app").append(h("div", { class: "card hero" },
+    warningBox(),
     h("h1", {}, "Welcome"),
     h("p", { class: "muted" }, "Let's set up your school's report sheets. It takes about 5 minutes."),
     h("p", {}, "Please have these ready:"),
     h("ul", {}, h("li", {}, "Your school logo (a picture file)"), h("li", {}, "Address and phone numbers"), h("li", {}, "Your classes and the subjects each one takes")),
     h("p", { class: "muted small" }, "You do not need your pupils' names yet. You can add them any time later."),
     h("div", { class: "actions", style: "justify-content:center" },
-      h("button", { class: "btn", type: "button", on: { click: () => { S.draft = loadSavedDraft() || blankDraft(); S.step = 0; render(); } } }, "Start setup"))));
+      h("button", { class: "btn", type: "button", id: "start-setup", on: { click: () => { S.draft = loadSavedDraft() || blankDraft(); S.step = 0; S.err = null; S.logoErr = null; S.logoMsg = null; render(); } } }, "Start setup"))));
 }
+function clearSavedDraft() { try { localStorage.removeItem("magetech_draft"); } catch (e) { /* ignore */ } }
+const asText = (v) => (typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : "");
+const asHex = (v, fallback) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toUpperCase() : fallback);
 function loadSavedDraft() {
-  try { const t = localStorage.getItem("magetech_draft"); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+  let raw = null;
+  try { raw = localStorage.getItem("magetech_draft"); } catch (e) { return null; }
+  if (!raw) return null;
+  let saved = null;
+  try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || !saved.school || typeof saved.school !== "object") {
+    clearSavedDraft();
+    return null;
+  }
+  try {
+    const d = blankDraft();
+    const sc = saved.school || {};
+    d.school = { name: asText(sc.name), motto: asText(sc.motto), address: asText(sc.address), phones: asText(sc.phones) };
+    const co = saved.colors || {};
+    d.colors = { primary: asHex(co.primary, d.colors.primary), secondary: asHex(co.secondary, d.colors.secondary), text: asHex(co.text, d.colors.text) };
+    const ac = saved.academic || {};
+    d.academic = {
+      session: asText(ac.session) || d.academic.session,
+      term: [1, 2, 3].indexOf(Number(ac.term)) >= 0 ? Number(ac.term) : null,
+      assessment_style: ["one_ca", "two_ca", "auto"].indexOf(ac.assessment_style) >= 0 ? ac.assessment_style : null,
+      term_ends: asText(ac.term_ends), next_term_begins: asText(ac.next_term_begins),
+    };
+    const st = saved.staff || {};
+    d.staff = { class_teacher: asText(st.class_teacher), head_teacher: asText(st.head_teacher) };
+    if (Array.isArray(saved.classes)) {
+      const cls = saved.classes.filter((c) => c && typeof c === "object").slice(0, 60)
+        .map((c) => ({ name: asText(c.name), arms: asText(c.arms), subjects: asText(c.subjects) }));
+      if (cls.length) d.classes = cls;
+    }
+    const cap = Number(saved.arm_capacity);
+    if (isFinite(cap) && cap >= 1 && cap <= 500) d.arm_capacity = Math.round(cap);
+    if (Array.isArray(saved.grading)) {
+      const gr = saved.grading.filter((g) => g && typeof g === "object").slice(0, 20)
+        .map((g) => ({ min: asText(g.min), grade: asText(g.grade), remark: asText(g.remark) }));
+      if (gr.length >= 2) d.grading = gr;
+    }
+    d.logoDone = !!saved.logoDone && !!(S.server && S.server.has_logo);
+    return d;
+  } catch (e) {
+    clearSavedDraft();
+    return null;
+  }
 }
 
 // ---------- dashboard ----------
+async function createClassFiles() {
+  if (S.build.busy) return;
+  S.build = { busy: true, msg: null };
+  render();
+  try {
+    const res = await post("/api/build", {});
+    S.build = { busy: false, msg: null };
+    S.tab = "files";
+    setBanner("ok", fileCountMsg(res) + " The download links are below.");
+    try {
+      await refresh();
+    } catch (e) {
+      setBanner("warn", fileCountMsg(res) + " This page could not read the list of files back. Please refresh the page to see them.");
+    }
+  } catch (e) {
+    S.build = { busy: false, msg: { kind: "bad", text: (e && e.message) || "The files could not be created. Please try again." } };
+  }
+  render();
+  try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+}
 function tabHome() {
   const sv = S.server, cfg = sv.config;
-  const firstBook = sv.arms.find((a) => a.workbook);
+  const missing = sv.arms.filter((a) => !a.workbook);
+  let maxSubjects = 0;
+  if (cfg.subjects && typeof cfg.subjects === "object") {
+    Object.values(cfg.subjects).forEach((x) => { if (Array.isArray(x) && x.length > maxSubjects) maxSubjects = x.length; });
+  }
   return [
     h("div", { class: "grid" },
       h("div", { class: "tile" }, h("div", { class: "n" }, sv.pupils), h("div", { class: "muted" }, "pupils registered")),
       h("div", { class: "tile" }, h("div", { class: "n" }, sv.arms.length), h("div", { class: "muted" }, "class arms")),
-      h("div", { class: "tile" }, h("div", { class: "n" }, cfg.subjects ? Math.max(...Object.values(cfg.subjects).map((x) => x.length)) : 0), h("div", { class: "muted" }, "subjects (most in a class)"))),
+      h("div", { class: "tile" }, h("div", { class: "n" }, maxSubjects), h("div", { class: "muted" }, "subjects (most in a class)"))),
+    missing.length ? h("div", { class: "card", id: "create-files-card" },
+      h("h2", {}, "Create the class files"),
+      h("p", { class: "muted" }, `${missing.length} of your ${sv.arms.length} class arm${sv.arms.length === 1 ? "" : "s"} ${missing.length === 1 ? "has" : "have"} no Excel workbook yet. Press the button to make ${missing.length === 1 ? "it" : "them"}. Workbooks that already exist are kept, so scores already typed in are never touched.`),
+      h("div", { class: "actions", style: "margin-top:0" },
+        h("button", { class: "btn", type: "button", id: "home-create", disabled: S.build.busy, on: { click: createClassFiles } },
+          S.build.busy ? h("span", { class: "spin" }) : null, S.build.busy ? "Creating the files…" : "Create the class files"),
+        h("button", { class: "btn ghost", type: "button", on: { click: () => { S.tab = "files"; render(); } } }, "Go to My files")),
+      S.build.msg ? h("div", { class: "msg " + S.build.msg.kind, id: "home-create-msg" }, S.build.msg.text) : null) : null,
     sv.pupils === 0 ? h("div", { class: "msg warn" }, "No pupils yet. ", h("a", { href: "#", on: { click: (e) => { e.preventDefault(); S.tab = "pupils"; render(); } } }, "Add your pupils"), " when you are ready.") : null,
     sv.unplaced ? h("div", { class: "msg warn" }, `${sv.unplaced} pupil(s) are in the register but their class or arm does not match your school setup, so they are not in any class sheet yet.`) : null,
     h("div", { class: "card" },
@@ -372,7 +667,8 @@ function tabHome() {
       h("div", { class: "grid" }, sv.arms.map((a) => h("div", { class: "tile" },
         h("h3", {}, `${a.class} · ${a.arm}`), h("div", { class: "muted small" }, `${a.pupils} pupil${a.pupils === 1 ? "" : "s"}`),
         h("div", { class: "actions", style: "margin-top:12px" },
-          a.workbook ? h("a", { class: "btn ghost", href: "/api/download?path=" + encodeURIComponent(a.workbook) }, "Excel workbook") : null))))),
+          a.workbook ? h("a", { class: "btn ghost", href: "/api/download?path=" + encodeURIComponent(a.workbook) }, "Excel workbook")
+            : h("span", { class: "hint" }, "No workbook yet. Use \"Create the class files\" above.")))))),
   ];
 }
 function tabPupils() {
@@ -493,24 +789,54 @@ function tabSettings() {
 }
 function renderDash() {
   const app = $("#app");
-  app.append(banner());
+  const warn = warningBox();
+  if (warn) app.append(warn);
+  const b = banner();
+  if (b) app.append(b);
   const map = { home: tabHome, pupils: tabPupils, files: tabFiles, print: tabPrint, settings: tabSettings };
-  const content = map[S.tab]();
-  if (S.tab === "home") app.append(...content); else app.append(...content);
+  const fn = map[S.tab] || tabHome;
+  const content = fn();
+  if (Array.isArray(content)) app.append(...content.filter(Boolean));
+  else if (content) app.append(content);
 }
 function render() {
   const app = $("#app");
-  app.replaceChildren();
-  renderBar();
   try {
-    if (!S.server.configured && S.step < 0) renderWelcome();
+    app.replaceChildren();
+    renderBar();
+    if (!S.server) { app.append(h("div", { class: "card" }, "Loading…")); return; }
+    if (S.bootError) {
+      app.append(h("div", { class: "card" },
+        h("h2", {}, "Please refresh the page"),
+        h("div", { class: "msg warn" }, S.bootError),
+        h("button", { class: "btn", type: "button", on: { click: () => location.reload() } }, "Refresh the page")));
+      return;
+    }
+    if (S.step < 0 && !S.server.configured) renderWelcome();
     else if (S.step >= 0) renderWizard();
     else renderDash();
   } catch (e) {
-    app.replaceChildren(h("div", { class: "card" }, h("div", { class: "msg bad" }, "The page had a problem. Please refresh it."), h("pre", { class: "small" }, String(e && e.message))));
+    try {
+      app.replaceChildren(h("div", { class: "card" },
+        h("div", { class: "msg bad" }, "The page had a problem. Please refresh it."),
+        h("p", { class: "hint" }, String((e && e.message) || e)),
+        h("button", { class: "btn", type: "button", on: { click: () => location.reload() } }, "Refresh the page")));
+    } catch (e2) { /* nothing more we can do */ }
   }
 }
-(async () => { try { await refresh(); render(); } catch (e) { $("#app").replaceChildren(h("div", { class: "card" }, "Could not reach the program. Is it still running?")); } })();
+function bootError(err) {
+  const app = $("#app");
+  const msg = (err && err.message) || "";
+  app.replaceChildren(h("div", { class: "card" },
+    h("h2", {}, "Could not load the school files"),
+    h("div", { class: "msg bad" }, msg ? "The program said: " + msg : "The program did not answer. Is it still running?"),
+    h("p", { class: "hint" }, "If this keeps happening, close this page, stop the program and start it again."),
+    h("button", { class: "btn", type: "button", on: { click: () => location.reload() } }, "Try again")));
+}
+(async () => {
+  try { await refresh(); render(); }
+  catch (e) { bootError(e); }
+})();
 </script>
 </body>
 </html>

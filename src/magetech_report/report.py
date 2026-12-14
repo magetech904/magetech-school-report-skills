@@ -1,4 +1,5 @@
 """report-skill: print-ready A4 report card. First sheet of every arm workbook, fed from the Broadsheet."""
+import logging
 from pathlib import Path
 
 from openpyxl.drawing.image import Image as XLImage
@@ -7,7 +8,10 @@ from openpyxl.drawing.xdr import XDRPositiveSize2D
 from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from . import logo as lg
 from . import style as st
+
+log = logging.getLogger("magetech_report.report")
 
 IDX = "$J$8"  # helper: column index of the selected pupil in the broadsheet (outside the print area)
 
@@ -56,19 +60,27 @@ def build_report(wb, cfg, lay, base):
     _m(ws, "A5:H5", '="Tel: "&Settings!$B$6', st.font(9, False, "404040"), al=st.center())
     for c in "ABCDEFGH":
         ws[f"{c}6"].fill = st.fill(sec)
-    logo = base / cfg["school"].get("logo_path", "")
-    if cfg["school"].get("logo_path") and logo.is_file():
-        img = XLImage(str(logo))
-        w_px, h_px = 84, 82
-        img.width, img.height = w_px, h_px
-        left_px = (total_px - w_px) // 2
-        col, acc = 0, 0
-        while col < len(px) - 1 and acc + px[col] <= left_px:
-            acc += px[col]
-            col += 1
-        marker = AnchorMarker(col=col, colOff=pixels_to_EMU(left_px - acc), row=0, rowOff=pixels_to_EMU(3))
-        img.anchor = OneCellAnchor(_from=marker, ext=XDRPositiveSize2D(pixels_to_EMU(w_px), pixels_to_EMU(h_px)))
-        ws.add_image(img)
+    # The logo is resolved from disk (config path, else any assets/logo.*) and a broken
+    # picture must never block the workbook: fall back to no logo and keep going.
+    try:
+        logo = lg.resolve(base, cfg)
+    except Exception:
+        logo = None
+    if logo is not None:
+        try:
+            img = XLImage(str(logo))
+            w_px, h_px = 84, 82
+            img.width, img.height = w_px, h_px
+            left_px = (total_px - w_px) // 2
+            col, acc = 0, 0
+            while col < len(px) - 1 and acc + px[col] <= left_px:
+                acc += px[col]
+                col += 1
+            marker = AnchorMarker(col=col, colOff=pixels_to_EMU(left_px - acc), row=0, rowOff=pixels_to_EMU(3))
+            img.anchor = OneCellAnchor(_from=marker, ext=XDRPositiveSize2D(pixels_to_EMU(w_px), pixels_to_EMU(h_px)))
+            ws.add_image(img)
+        except Exception as exc:
+            log.warning("Skipping the school logo in the report workbook: %s", exc)
     _m(ws, "A7:H7", '="TERMINAL REPORT SHEET   |   "&Settings!$B$8&"   |   SESSION "&Settings!$B$7',
        st.font(11, True, "FFFFFF"), st.fill(pri), st.center())
     ws.row_dimensions[7].height = 22

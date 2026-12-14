@@ -4,7 +4,7 @@
 |---|---|---|
 | school.name | yes | Printed in report header |
 | school.motto | no | Under the name |
-| school.logo_path | no | PNG/JPG, placed top-left of report |
+| school.logo_path | no | Any common image (PNG, JPG, WebP, BMP, GIF, TIFF). The web app stores a normalised PNG in `assets/` and places it at the top of the report; if the named file is missing, another `assets/logo.*` is used |
 | school.address, school.phones | yes | Footer/header contact line |
 | colors.primary / secondary / text | yes | Hex `#RRGGBB` |
 | academic.session | yes | e.g. `2026/2027` |

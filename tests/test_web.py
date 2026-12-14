@@ -3,12 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-try:
-    from fastapi.testclient import TestClient
-    from magetech_report.web.app import create_app
-    HAVE = True
-except Exception:  # web extras not installed
-    HAVE = False
+from httpx_free_client import TestClient
+from magetech_report.web.app import create_app
 
 from openpyxl import Workbook
 
@@ -38,7 +34,6 @@ def xlsx_bytes(rows, header=("Student ID", "Student Name", "Class", "Arm")):
     return b.getvalue()
 
 
-@unittest.skipUnless(HAVE, "web extras not installed")
 class Web(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

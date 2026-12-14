@@ -62,6 +62,7 @@ src/magetech_report/demo.py
 src/magetech_report/export.py
 src/magetech_report/importer.py
 src/magetech_report/intake.py
+src/magetech_report/logo.py
 src/magetech_report/pipeline.py
 src/magetech_report/register.py
 src/magetech_report/report.py
@@ -73,5 +74,7 @@ src/magetech_report/web/app.py
 src/magetech_report/web/static/index.html
 start_mac_linux.sh
 start_windows.bat
+tests/httpx_free_client.py
 tests/test_core.py
+tests/test_regressions.py
 tests/test_web.py

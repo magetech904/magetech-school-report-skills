@@ -12,6 +12,7 @@ demo/Prep 1/Prep1Upper_ClassRegister.docx
 demo/Student_Register.xlsx
 docs/BEGINNER_INTERFACE.md
 docs/CONFIG.md
+docs/DESIGN_PREVIEW.md
 docs/INTEGRATION.md
 docs/LOCAL_APP.md
 docs/RELEASING.md
@@ -20,6 +21,8 @@ docs/ROADMAP.md
 docs/WEB_APP_PLAN.md
 docs/images/broadsheet.png
 docs/images/class-register.png
+docs/images/design/fmis-class-register.png
+docs/images/design/fmis-home-dashboard.png
 docs/images/report-card.png
 docs/images/student-register.png
 examples/assets/fmis_logo.jpg

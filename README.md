@@ -108,6 +108,17 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Design preview (planned for v1.2)
+A school-branded web workspace that takes the school's own colours and crest, a branded Word class
+register, a proper Excel pupil-list template and file names that include the session and term.
+These are **design mockups**, not screenshots of the current app; the sample branding is the
+Fahad Memorial International School demo (fictional pupils).
+
+![Planned Home dashboard](docs/images/design/fmis-home-dashboard.png)
+
+See [docs/DESIGN_PREVIEW.md](docs/DESIGN_PREVIEW.md) for the Word class register mockup and the
+planned scope.
+
 ## Troubleshooting
 - **A logo will not upload.** Use PNG or JPG (WebP, BMP, GIF and TIFF also work). The page shrinks
   big phone photos itself; the limit is 10 MB. If a picture is still refused, open it and save it

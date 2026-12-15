@@ -8,3 +8,5 @@ school.config.json
 # real school data must never be committed
 real/
 *.private.json
+# local web app workspace (school details, logo, pupil files)
+magetech_workspace/

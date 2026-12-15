@@ -29,22 +29,25 @@ shown in the sidebar and top bar.
 
 ![Planned Word class register](images/design/fmis-class-register.png)
 
-The register stays a Word document, one per class arm. Compared with 1.1.1:
+The register stays a Word document, but **one document per class**, named after the class, with a
+**section per arm** inside it. Each arm starts on a new page and keeps its own table and signature
+lines. Compared with 1.1.1:
 
 - header with the school crest, name, motto, address and phones, in school colours;
-- **Class** column alongside **S/N**, **Student ID** and **Student Name**, so the document shows
-  names, ID and class on its own;
-- **Session | Term | pupil count** line, **Class Teacher / Head Teacher** signature lines and a
-  page footer;
-- a self-describing file name, e.g.
-  `Prep 1 Upper - Class Register - 2026-2027 Term 2.docx`.
+- **Class** column alongside **S/N**, **Student ID** and **Student Name**, so every row shows
+  names, ID and class on its own (e.g. `Grade 1 A`);
+- **Session | Term | arms · pupils** line for the class, **Class Teacher / Head Teacher**
+  signature lines for each arm, and a `Page 1 of N` footer;
+- a self-describing file name, e.g. `Grade 1 - Class Register - 2026-2027 Term 2.docx`.
+  A class with only one arm gets a single section; report cards and broadsheets stay one workbook
+  per arm.
 
 ## Planned v1.2 scope
 
 1. **Theme engine and new shell/dashboard** — school colours + crest applied across the whole
    web page; the approved dashboard layout above.
-2. **Branded Word class register** — Class column, signature lines, school branding, well-named
-   file.
+2. **Branded Word class register** — one document per class (a section per arm), Class column,
+   per-arm signature lines, school branding, well-named file.
 3. **Excel pupil-list upload template** — "How to use" sheet plus a "Pupils" sheet with Class
    and Arm dropdowns filled from the school's setup (upload stays Excel/CSV).
 4. **File naming with session and term** — e.g. `Grade 1 A - Report Card & Broadsheet -
@@ -53,5 +56,5 @@ The register stays a Word document, one per class arm. Compared with 1.1.1:
 5. **Download all (ZIP)** from My files.
 6. **Date added** in the master register, used for "Recent pupils".
 
-Still to confirm before implementation: whether one Word register is kept per class arm or per
-class, and the final column set for the register.
+Register decisions confirmed: one Word document per class with a section per arm, the Class
+column, and signature lines for each arm.

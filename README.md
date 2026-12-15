@@ -110,7 +110,8 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Design preview (planned for v1.2)
 A school-branded web workspace that takes the school's own colours and crest, a branded Word class
-register, a proper Excel pupil-list template and file names that include the session and term.
+register (one document per class, a section per arm), a proper Excel pupil-list template and file
+names that include the session and term.
 These are **design mockups**, not screenshots of the current app; the sample branding is the
 Fahad Memorial International School demo (fictional pupils).
 

@@ -99,7 +99,8 @@ class Web(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         bad = self.c.post("/api/pupils", json={"id": "M2", "name": "X", "cls": "Grade 1", "arm": "Q"})
         self.assertEqual(bad.status_code, 400)
-        f = next(f for f in self.c.get("/api/state").json()["files"] if f["name"] == "Grade1A.xlsx")
+        f = next(f for f in self.c.get("/api/state").json()["files"]
+                 if f["kind"] == "workbook" and f["name"].startswith("Grade 1 A - "))
         d = self.c.get("/api/download", params={"path": f["path"]})
         self.assertEqual(d.status_code, 200)
         from openpyxl import load_workbook
@@ -109,7 +110,8 @@ class Web(unittest.TestCase):
     def test_one_ca_style_reaches_workbook(self):
         self.setup_school(style="one_ca")
         from openpyxl import load_workbook
-        f = next(f for f in self.c.get("/api/state").json()["files"] if f["name"] == "Grade1A.xlsx")
+        f = next(f for f in self.c.get("/api/state").json()["files"]
+                 if f["kind"] == "workbook" and f["name"].startswith("Grade 1 A - "))
         b = load_workbook(io.BytesIO(self.c.get("/api/download", params={"path": f["path"]}).content))["Broadsheet"]
         self.assertEqual([b.cell(r, 2).value for r in (7, 8, 9)], ["CA", "Exam", "Total"])
 
@@ -136,6 +138,12 @@ class Web(unittest.TestCase):
         r = self.c.get("/api/register/template")
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.content[:2] == b"PK")
+        self.assertIn("Pupil List Template - Test School - 2026-2027.xlsx", r.headers.get("content-disposition", ""))
+        from openpyxl import load_workbook
+        wb = load_workbook(io.BytesIO(r.content))
+        self.assertEqual(wb.sheetnames, ["How to use", "Pupils"])
+        self.assertEqual([wb["Pupils"].cell(1, c).value for c in range(1, 5)],
+                         ["Student ID", "Student Name", "Class", "Arm"])
 
     def test_rebuild_keeps_scores_unless_forced(self):
         self.setup_school()

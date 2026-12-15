@@ -11,6 +11,8 @@ A logo must never block report generation: generation code calls
 import io
 import logging
 import os
+import time
+import uuid
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -94,19 +96,47 @@ def ingest(data: bytes, assets_dir) -> dict:
         raise LogoError(MESSAGE_NOT_PICTURE)
 
     target = assets / NAME
-    temporary = assets / (".incoming-" + NAME)
+    temporary = assets / (".incoming-" + uuid.uuid4().hex[:10] + ".png")
     try:
         temporary.write_bytes(png)
-        os.replace(temporary, target)
     except OSError:
-        log.exception("Could not save the normalised logo")
-        raise LogoError(MESSAGE_SAVE_FAILED)
-    finally:
+        log.exception("Could not write the normalised logo")
         try:
             if temporary.exists():
                 temporary.unlink()
         except OSError:
             pass
+        raise LogoError(MESSAGE_SAVE_FAILED)
+    saved = False
+    last_exc = None
+    for attempt in range(5):
+        try:
+            os.replace(temporary, target)
+            saved = True
+            break
+        except PermissionError as exc:
+            # A preview, antivirus scan or file indexer may briefly hold logo.png.
+            last_exc = exc
+            time.sleep(0.12 * (attempt + 1))
+            if attempt == 2:
+                try:
+                    with open(target, "wb") as fh:
+                        fh.write(png)
+                    saved = True
+                    break
+                except OSError as exc2:
+                    last_exc = exc2
+        except OSError as exc:
+            last_exc = exc
+            break
+    try:
+        if temporary.exists():
+            temporary.unlink()
+    except OSError:
+        pass
+    if not saved:
+        log.warning("Could not save the normalised logo: %s", last_exc)
+        raise LogoError(MESSAGE_SAVE_FAILED)
 
     # Remove every other logo.* so a saved config can never point at a stale file.
     for old in assets.glob("logo.*"):

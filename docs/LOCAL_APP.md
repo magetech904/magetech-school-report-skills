@@ -11,39 +11,89 @@ Your browser opens at `http://127.0.0.1:8765`. If that port is already taken the
 moves to the next free one and opens the right address (8766, 8767, ...). Options:
 `--workspace FOLDER` (where files are kept, default `magetech_workspace`), `--port N`, `--no-browser`.
 
+## What the page looks like
+After setup the workspace is **branded with the school**: its primary and secondary colours drive
+the buttons, the active navigation, the chips, the chart and focus states (with a readable-contrast
+check), and its crest appears in the sidebar, in the top bar and as the browser tab icon.
+
+- **Sidebar:** crest, school name, session and term; **Home**, **Pupils**, **My files**, **Print**,
+  **School setup**, **Help & guide**; a reminder that files stay on this computer.
+- **Top bar:** search (pupils, classes, files), today's date and the session · term chip.
+- **Home:** live tiles for pupils, class arms, subjects, workbooks and Word registers; **Quick
+  actions** for the four everyday jobs; a **Pupils by class arm** chart; **Things to check**
+  (pupils not in the setup, LibreOffice missing, missing files, no logo); and **Recent pupils**
+  with the date each was added.
+- **Help & guide:** a short guide to adding pupils, entering scores, printing and finding files.
+
 ## What a school does
 1. **Setup wizard (5 short steps):** school details and logo (colours are suggested from the logo),
    term and scoring style (one CA + Exam, two CAs + Exam, or follow the term), classes with arms
-   and subjects, grading scale, review.
-2. **Create files:** the register, one workbook per class arm, and a Word class register per arm.
-   No pupils needed yet. For a big school this can take a minute; the page says when it is working.
-   When it finishes the app opens **My files** so the new files are right there to download.
-3. **Pupils tab:** download the template, upload an Excel or CSV list (a preview shows problems
-   first), or add one pupil. Adding the same Student ID again updates the pupil, never duplicates.
+   and subjects, grading scale, review. A live report-header preview shows the logo, school name,
+   motto and colours as you go.
+2. **Create files:** the pupil register, one workbook per class arm, and **one Word class register
+   per class**. No pupils needed yet. For a big school this can take a minute; the page says when
+   it is working. When it finishes the app opens **My files** so the new files are right there to
+   download.
+3. **Pupils:** download the **Excel template**, upload an Excel or CSV list (a preview shows
+   problems first), or add one pupil. Adding the same Student ID again updates the pupil, never
+   duplicates; its Date Added is kept. **Download current list** exports the pupils already
+   registered. The template has a "How to use" sheet and a "Pupils" sheet with Class/Arm dropdowns
+   filled from the school's setup.
 4. **Enter scores in Excel** on each workbook's Broadsheet sheet. The Report sheet fills itself.
-5. **Print tab:** a PDF of the report sheet and broadsheet, or one pupil's card. Needs LibreOffice.
-   Without it, print from Excel.
+5. **My files / Print:** download one file, or **Download all (ZIP)** for the pupil register, the
+   current term's class workbooks and class registers. The Print tab makes a PDF of the report
+   card and broadsheet or one pupil's report card (needs LibreOffice); it also lists the PDFs
+   already made.
 
 Everything is stored under the workspace folder: `school.config.json`, `assets/` (logo),
 `output/` (Excel and Word files), `pdf/`.
+
+## File names
+Every generated file says what it is. Examples for Fahad Memorial International School, 2026/2027,
+Term 2:
+
+```
+output/
+  Student Register - Fahad Memorial International School - 2026-2027.xlsx
+  Prep 1/
+    Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx
+    Prep 1 - Class Register - 2026-2027 Term 2.docx
+pdf/
+  Prep 1 Upper - Report Card - TANKO RUKAYYA - 2026-2027 Term 2.pdf
+  Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.pdf
+```
+
+Downloads keep these names: `Pupil List Template - <School> - <Session>.xlsx`,
+`Pupil List - <School> - <Session>.xlsx`, and
+`<School> - <Session> Term <n> - Report Files.zip`.
+
+**Word class register:** one document per class, named after the class, with a section per arm.
+Each arm starts on a new page and keeps its own table (S/N, Student ID, Student Name, **Class**)
+and its own Class Teacher / Head Teacher signature lines. A class with one arm has one section.
+
+**Changing the term:** the new term gets a fresh set of class workbooks and registers; the previous
+term's files stay in `output/` (shown as "earlier term" in My files) and are never overwritten.
+**Upgrading from 1.1.x:** the old pupil register and class workbooks are renamed to the new names
+on first use, keeping typed scores; old per-arm Word registers are replaced by the new per-class
+register.
 
 ## The school logo
 - Click the logo card (or drag a picture onto it). Any common picture works: **PNG, JPG, WebP,
   BMP, GIF or TIFF, up to 10 MB**. Phone photos are fine: the page shrinks big pictures before
   uploading, and the app saves one clean, correctly rotated PNG in `assets/`.
 - Colours are picked from the logo; change them with the two colour boxes if you prefer.
-- If the logo is wrong, choose another picture. Replacing it updates the report card and the Word
-  class register the next time the files are created or synced.
+- If the logo is wrong, choose another picture or **Remove logo**. Replacing it updates the report
+  card, the Word class register and the web page the next time the files are created or synced.
 - Logos sent by print designers (often CMYK JPEG) are converted automatically, so they can never
   stop the files from being created.
 
 ## If the report files are not created
-1. Read the message under the form. It now says what went wrong in plain words (a picture the
+1. Read the message under the form. It says what went wrong in plain words (a picture the
    computer could not read, a folder Windows would not let the app write to, no disk space).
-2. Open **Home**. If the setup was saved but the class workbooks are missing, Home shows a
-   **Create the class files** button. Press it. Nothing is erased.
-3. Still stuck? Close the page, stop the app (Ctrl+C in its window), start it again and press
-   **Create the class files**. The setup is saved in `school.config.json` and is not lost.
+2. Open **Home**. **Things to check** lists what is missing; press **Create the class files** (or
+   **Class files → Create files**). Nothing is erased.
+3. Still stuck? Close the page, stop the app (Ctrl+C in its window), start it again and create the
+   files again. The setup is saved in `school.config.json` and is not lost.
 4. Antivirus "Controlled Folder Access" and OneDrive folders that are read-only can block the
    app from writing `output/`. Move the app folder somewhere simple, for example
    `C:\magetech`, or allow the app in Windows Security.
@@ -56,6 +106,7 @@ scores: rebuild erases scores. Use it only when you want to start the workbooks 
 - Downloads are limited to files in `output/` and `pdf/`, and to `.xlsx`, `.docx` and `.pdf`.
 - Uploads are size-limited and type-checked; the logo is re-encoded to a safe PNG. Error messages
   never echo pupil data.
+- `magetech_workspace/` is git-ignored so real school data is not committed by accident.
 - Do not expose this app to the internet. Hosted use with accounts needs the separate multi-school
   build (see `WEB_APP_PLAN.md`).
 
@@ -64,6 +115,9 @@ Typing scores in the browser, multiple schools, accounts, and one PDF per pupil 
 
 ## API (for developers)
 `GET /api/state`, `POST|GET|DELETE /api/logo`, `POST /api/config`, `POST /api/build`,
-`POST /api/sync`, `GET /api/register/template`, `POST /api/register/preview`,
-`POST /api/register/import`, `GET|POST /api/pupils`, `GET /api/download?path=`, `POST /api/pdf`.
+`POST /api/sync`, `GET /api/register/template`, `GET /api/register/export`,
+`POST /api/register/preview`, `POST /api/register/import`, `GET|POST /api/pupils`,
+`GET /api/download?path=`, `GET /api/download/all`, `POST /api/pdf`.
 Failures come back as `{"detail": "plain sentence"}`, validation failures as `{"errors": [...]}`.
+Shape details are in [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md) and the code (`src/magetech_report/naming.py`
+is the single source of truth for file names).

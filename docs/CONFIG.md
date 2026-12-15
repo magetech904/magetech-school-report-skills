@@ -15,5 +15,17 @@
 | arm_capacity | no | Pupil columns per arm workbook (default 40). Raise it for bigger arms |
 | subjects.<class> | yes | Subject names for each class |
 | classes[].name | yes | e.g. `Grade 1`, `Prep 2` |
-| classes[].arms | yes | e.g. `["A","B"]`, produces Grade1A, Grade1B |
+| classes[].arms | yes | e.g. `["A","B"]`, produces `Grade 1 A`, `Grade 1 B` workbooks and one class register with a section per arm |
 | grading[] | yes | Descending `min`; grading scale placeholder, confirm per school |
+
+## How the setup drives the files
+- `school.name` and `academic.session` appear in the pupil register and template names.
+- `academic.term` and `academic.session` appear in class workbook, class register, PDF and ZIP names
+  (e.g. `2026-2027 Term 2`). Changing the term starts a fresh set of class files and leaves the
+  previous term's files in place.
+- `classes[].name` / `arms` decide the class folders, workbook names and the sections inside each
+  Word class register.
+- `colors.primary` / `secondary` colour the report cards, broadsheets, Word registers **and the web
+  page** after setup; `colors.text` is kept for compatibility and not used as the page's body colour.
+- `school.logo_path` is the crest on the report card, the Word register and the web page; a missing
+  path falls back to any `assets/logo.*` file.

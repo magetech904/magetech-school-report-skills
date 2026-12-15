@@ -1,6 +1,6 @@
 import json, tempfile, unittest
 from pathlib import Path
-from magetech_report import config, scaffold, terms
+from magetech_report import config, naming, scaffold, terms
 
 EX = Path(__file__).resolve().parent.parent / "examples" / "school.config.example.json"
 
@@ -87,7 +87,7 @@ class Build(unittest.TestCase):
             wb = load_workbook(made[0])
             self.assertEqual(wb.sheetnames[0], "Report")
             self.assertEqual(wb["Broadsheet"]["B8"].value, "2nd CA")
-            master = Path(d) / "Student_Register.xlsx"
+            master = Path(d) / naming.master_name(cfg)
             students = register.read_master(master)
             self.assertEqual(len(students), 15)
             m = load_workbook(master); ws = m["Register"]
@@ -159,11 +159,12 @@ class RealFlow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             created, skipped = pipeline.build_real(cfg, d, demo.parent)
             self.assertEqual(len(created), 1)
-            self.assertEqual(register.read_master(Path(d) / "Student_Register.xlsx"), [])
-            m = load_workbook(Path(d) / "Student_Register.xlsx"); ws = m["Register"]
+            master_file = Path(d) / naming.master_name(cfg)
+            self.assertEqual(register.read_master(master_file), [])
+            m = load_workbook(master_file); ws = m["Register"]
             for i, (sid, nm, c, a) in enumerate([("T-1", "TEST ONE", "Prep 1", "Upper"), ("T-2", "TEST TWO", "Prep 9", "Z")]):
                 ws.cell(5 + i, 2, sid); ws.cell(5 + i, 3, nm); ws.cell(5 + i, 4, c); ws.cell(5 + i, 5, a)
-            m.save(Path(d) / "Student_Register.xlsx")
+            m.save(master_file)
             res = pipeline.sync_all(cfg, d, demo.parent)
             self.assertEqual(res["synced"][0][1], 1)
             self.assertEqual([s["id"] for s in res["unassigned"]], ["T-2"])
@@ -181,10 +182,11 @@ class RealFlow(unittest.TestCase):
         cfg = config.load(demo)
         with tempfile.TemporaryDirectory() as d:
             pipeline.build_real(cfg, d, demo.parent)
-            m = load_workbook(Path(d) / "Student_Register.xlsx"); ws = m["Register"]
+            master_file = Path(d) / naming.master_name(cfg)
+            m = load_workbook(master_file); ws = m["Register"]
             for r in (5, 6):
                 ws.cell(r, 2, "DUP"); ws.cell(r, 3, f"P{r}"); ws.cell(r, 4, "Prep 1"); ws.cell(r, 5, "Upper")
-            m.save(Path(d) / "Student_Register.xlsx")
+            m.save(master_file)
             with self.assertRaises(ValueError):
                 pipeline.sync_all(cfg, d, demo.parent)
 
@@ -197,9 +199,11 @@ class Pdf(unittest.TestCase):
         demo = Path(__file__).resolve().parent.parent / "examples" / "fmis-demo.config.json"
         with tempfile.TemporaryDirectory() as d:
             made = pipeline.build_all(config.load(demo), d, with_demo_scores=True, base=demo.parent)
-            pdf = export.print_pdf(made[0], Path(d) / "pdf", pupil_id="DEMO-103")
+            pdf = export.print_pdf(made[0], Path(d) / "pdf", sheets=("Report",), pupil_id="DEMO-103",
+                                   out_name="Prep 1 Upper - Report Card - TANKO RUKAYYA - 2026-2027 Term 2.pdf")
+            self.assertEqual(pdf.name, "Prep 1 Upper - Report Card - TANKO RUKAYYA - 2026-2027 Term 2.pdf")
             info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
-            self.assertIn("Pages:           2", info)
+            self.assertIn("Pages:           1", info)
             txt = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True).stdout
             self.assertIn("DEMO-103", txt)
 

@@ -17,10 +17,16 @@ def _norm(h):
     return " ".join(str(h or "").strip().lower().replace("_", " ").replace(".", " ").split())
 
 
-def _rows_from_xlsx(data):
+def _tables_from_xlsx(data):
+    """Every sheet as a table of rows. 'Pupils' and 'Register' come first so the upload
+    template's 'How to use' examples are never mistaken for pupils."""
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    ws = wb["Register"] if "Register" in wb.sheetnames else wb.worksheets[0]
-    return [list(r) for r in ws.iter_rows(values_only=True)]
+    try:
+        order = [sn for sn in ("Pupils", "Register") if sn in wb.sheetnames]
+        order += [sn for sn in wb.sheetnames if sn not in order]
+        return [[list(r) for r in wb[sn].iter_rows(values_only=True)] for sn in order]
+    finally:
+        wb.close()
 
 
 def _rows_from_csv(data):
@@ -28,31 +34,45 @@ def _rows_from_csv(data):
     return [r for r in csv.reader(io.StringIO(text))]
 
 
-def read(data: bytes, filename: str):
-    """Return raw pupil dicts: id, name, class, arm (strings, possibly blank)."""
-    fn = (filename or "").lower()
-    if fn.endswith(".csv"):
-        table = _rows_from_csv(data)
-    elif fn.endswith(".xlsx"):
-        table = _rows_from_xlsx(data)
-    else:
-        raise ValueError("Please upload an Excel (.xlsx) or CSV (.csv) file.")
-    header_i, cols = None, {}
+def _find_header(table):
+    """Return (header_index, {key: column}) for a table, or (None, None)."""
     for i, row in enumerate(table[:15]):
         found = {}
-        for j, cell in enumerate(row):
+        for j, cell in enumerate(row or []):
             n = _norm(cell)
             for key, names in SYN.items():
                 if n in names and key not in found:
                     found[key] = j
         if "id" in found and "name" in found:
-            header_i, cols = i, found
+            return i, found
+    return None, None
+
+
+def read(data: bytes, filename: str):
+    """Return raw pupil dicts: id, name, class, arm (strings, possibly blank).
+
+    Reads the first sheet (or CSV) that has Student ID / Student Name headings, preferring the
+    'Pupils' sheet then 'Register', so the template's 'How to use' examples are never imported."""
+    fn = (filename or "").lower()
+    if fn.endswith(".csv"):
+        tables = [_rows_from_csv(data)]
+    elif fn.endswith(".xlsx"):
+        tables = _tables_from_xlsx(data)
+    else:
+        raise ValueError("Please upload an Excel (.xlsx) or CSV (.csv) file.")
+    table, header_i, cols = None, None, None
+    for candidate in tables:
+        header_i, cols = _find_header(candidate)
+        if header_i is not None:
+            table = candidate
             break
     if header_i is None:
         raise ValueError("I could not find the columns. The first rows need headings like 'Student ID' and 'Student Name'.")
     out = []
     for row in table[header_i + 1: header_i + 1 + MAX_ROWS]:
-        get = lambda k: str(row[cols[k]]).strip() if k in cols and cols[k] < len(row) and row[cols[k]] is not None else ""
+        def get(key):
+            return (str(row[cols[key]]).strip()
+                    if key in cols and cols[key] < len(row) and row[cols[key]] is not None else "")
         rec = {"id": get("id"), "name": get("name"), "class": get("class"), "arm": get("arm")}
         if any(rec.values()):
             out.append(rec)

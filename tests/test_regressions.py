@@ -258,9 +258,11 @@ class TemplateBytes(WebBase):
         self.assertEqual(r.content[:2], b"PK", "response must be an xlsx (zip) file")
         disposition = r.headers.get("content-disposition", "")
         self.assertIn("attachment", disposition.lower())
-        self.assertIn("Pupil_List_Template.xlsx", disposition)
+        self.assertIn("Pupil List Template - Test School - 2026-2027.xlsx", disposition)
         wb = load_workbook(io.BytesIO(r.content))
-        self.assertIn("Register", wb.sheetnames)
+        self.assertEqual(wb.sheetnames, ["How to use", "Pupils"])
+        self.assertEqual([wb["Pupils"].cell(1, c).value for c in range(1, 5)],
+                         ["Student ID", "Student Name", "Class", "Arm"])
 
 
 class BuildErrors(WebBase):

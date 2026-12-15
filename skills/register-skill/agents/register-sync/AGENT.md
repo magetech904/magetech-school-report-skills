@@ -7,7 +7,7 @@ parent_skill: register-skill
 
 **Role:** Detect register changes and list what must update downstream.
 
-**Inputs:** Student_Register.xlsx, previous snapshot
+**Inputs:** the pupil register (`Student Register - <School> - <Session>.xlsx`), previous snapshot
 
 **Outputs:** change set (added, removed, moved, renamed), passed to broadsheet sync and class-register-doc
 

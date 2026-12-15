@@ -7,7 +7,7 @@ parent_skill: register-skill
 
 **Role:** Audit the register for errors.
 
-**Inputs:** Student_Register.xlsx
+**Inputs:** the pupil register (`Student Register - <School> - <Session>.xlsx`)
 
 **Outputs:** validation report (duplicates, unknown class/arm, blanks)
 

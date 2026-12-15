@@ -28,9 +28,13 @@ are missing, automatic free-port choice for `magetech-report web`, faster empty-
 Next: one PDF per pupil for a whole class, MCP live-client test, check the web app by eye in
 Chrome/Edge on a real school machine, verify the workbooks in Microsoft Excel.
 
-## 1.2 (planned)
-School-branded web workspace (theme colours and crest from `school.config.json`, approved dashboard
-layout), branded Word class register (one document per class, a section per arm, Class column and
-signature lines), Excel pupil-list
-upload template, file names with session and term (renamed in place, scores kept), Download-all
-ZIP and a "Date added" column. Design mockups: [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md).
+## 1.2.0
+Done: school-branded web workspace (theme colours and crest from `school.config.json`, dashboard
+with live tiles, class-arm chart, things to check and recent pupils), branded Word class register
+(one document per class, a section per arm, Class column and signature lines), Excel pupil-list
+template with dropdowns plus current-list export, file names with session and term (existing files
+renamed in place, scores kept; a new term gets a fresh set), Download-all ZIP and a "Date Added"
+column. Design images: [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md).
+Next: one PDF per pupil for a whole class, MCP live-client test, check the web app by eye in
+Chrome/Edge on a real school machine, verify the workbooks in Microsoft Excel. See
+[DESIGN_PREVIEW.md](DESIGN_PREVIEW.md) for the images the release was built from.

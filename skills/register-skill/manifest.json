@@ -14,7 +14,9 @@
     "register-validator"
   ],
   "outputs": [
-    "Student_Register.xlsx",
-    "<Class>/<ClassArm>_ClassRegister.docx"
+    "Student Register - <School> - <Session>.xlsx",
+    "<Class>/<Class> <Arm> - Report Card & Broadsheet - <Session> Term <n>.xlsx",
+    "<Class>/<Class> - Class Register - <Session> Term <n>.docx",
+    "Pupil List Template - <School> - <Session>.xlsx"
   ]
 }

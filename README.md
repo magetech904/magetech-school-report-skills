@@ -17,14 +17,21 @@ A school gives its details once. The system produces a master student register, 
 | ![Register](docs/images/student-register.png) | ![Class register](docs/images/class-register.png) |
 
 ## What you get
-- **Student register** (`Student_Register.xlsx`): single source of truth for name, ID, class and arm. Duplicate IDs are highlighted, class and arm come from dropdowns.
-- **One workbook per class arm**, inside one folder per class (e.g. `Prep 1/Prep1Upper.xlsx`):
+- **Pupil register** (`Student Register - <School> - <Session>.xlsx`): single source of truth for name, ID, class, arm and the date each pupil was added. Duplicate IDs are highlighted, class and arm come from dropdowns.
+- **One workbook per class arm**, inside one folder per class (e.g. `Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx`):
   - **Report**: the first sheet. One A4 report card, centered, fitted to one page. Pick a pupil ID and the whole card updates.
   - **Broadsheet**: pupils across the columns, subjects down the rows, four rows per subject (1st CA 20, 2nd CA 20, Exam 60, Total 100). Totals, percentage, position (ties share a rank) and grade are formulas. Score cells reject invalid entries.
   - **Traits**: psychomotor skills, effective areas (1 to 5) and teacher and head teacher remarks per pupil.
   - **Register**: copy of the pupils for this arm, synced from the master.
   - **Settings**: school details, term dates, staff names and the grading scale.
-- **Word class register** per arm, generated from the master register.
+- **Word class register** — one document per class, named after the class
+  (`Grade 1 - Class Register - 2026-2027 Term 2.docx`), with a section per arm. Each arm has its own
+  table (S/N, Student ID, Student Name, Class), its own Class Teacher / Head Teacher signature
+  lines and starts on a new page.
+- **Excel pupil-list template** (`Pupil List Template - <School> - <Session>.xlsx`) with Class / Arm
+  dropdowns, a "How to use" sheet, and a "Download current pupil list" export.
+- **Clear file names everywhere** — school, class/arm, session and term are in the names; a new term
+  makes a fresh set and never overwrites the previous term's files.
 
 ## Scoring styles
 Each school picks its style once (`academic.assessment_style`). The intake asks for it.
@@ -42,7 +49,7 @@ Each school picks its style once (`academic.assessment_style`). The intake asks 
   (large phone photos are shrunk automatically)
 
 ## Easiest way: the local web app
-For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps, then lets you add pupils, download your Excel and Word files, and print. Pupils can be added later. If port 8765 is already in use it opens on the next free port. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
+For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps; the workspace then takes the school's own colours and crest and shows a Home dashboard with pupils, class files, a quick-action panel, a pupils-by-class-arm chart, things to check and recent pupils. Add pupils (template + upload or one by one), download the Excel and Word files or everything as a ZIP, and print. Pupils can be added later. If port 8765 is already in use it opens on the next free port. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
 
 ## Quick start (command line)
 ```bash
@@ -53,26 +60,26 @@ pip install -e .
 # build the demo (fictional pupils)
 magetech-report demo examples/fmis-demo.config.json --out demo
 ```
-Open `demo/Prep 1/Prep1Upper.xlsx`. The first sheet is the report card.
+Open `demo/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx`. The first sheet is the report card.
 
 ## Use it for your own school
 1. **Intake.** The tool lists every detail it still needs (name, logo, motto, colors, address, phones, session, term, scoring style, classes, arms, grading scale, subjects). An AI agent asks you these in plain language.
    ```bash
    magetech-report intake school.config.json
    ```
-2. **Build.** Creates `Student_Register.xlsx`, one folder per class, one workbook per arm, and a Word class register per arm. **The register can be empty.** Existing workbooks are never overwritten.
+2. **Build.** Creates the pupil register (`Student Register - <School> - <Session>.xlsx`), one folder per class, one workbook per arm, and one Word class register per class. **The register can be empty.** Existing workbooks are never overwritten.
    ```bash
    magetech-report build school.config.json --out output
    ```
-3. **Add pupils whenever you are ready.** Type or paste them into `Student_Register.xlsx`, then sync. Names and IDs flow into every broadsheet, report card and Word class register. Pupils whose class or arm is not in the setup are listed so nothing is lost silently.
+3. **Add pupils whenever you are ready.** Type or paste them into the pupil register (or fill the Excel template and upload it), then sync. Names, IDs and Date Added flow into every broadsheet, report card and Word class register. Pupils whose class or arm is not in the setup are listed so nothing is lost silently.
    ```bash
    magetech-report sync school.config.json --out output
    ```
 4. **Enter scores** in each arm's `Broadsheet` sheet. The report card (first sheet) fills itself.
 5. **Print.** Work stays in Excel. Only when you want paper, make a PDF of the report card and broadsheet (or one pupil's card):
    ```bash
-   magetech-report pdf "output/Prep 1/Prep1Upper.xlsx" --out pdf
-   magetech-report pdf "output/Prep 1/Prep1Upper.xlsx" --out pdf --pupil FMIS-3367
+   magetech-report pdf "output/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx" --out pdf
+   magetech-report pdf "output/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx" --out pdf --pupil DEMO-103
    ```
    Needs LibreOffice installed.
 
@@ -103,31 +110,41 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | Register sync into an arm's Register sheet | Done, tested |
 | One PDF per pupil for a whole class in one go | Not finished |
 | MCP server | Written, not tested with a live client |
-| Local web app (setup wizard, pupils, files, print) | Done: API tests plus a scripted run of the whole wizard in a simulated browser. 1.1.1 fixes CMYK/huge/WebP logos not generating files, stale logo paths, the pupil template download and the missing-files recovery path. Not yet checked by eye in Chrome/Edge |
+| School-branded web workspace (v1.2): sidebar, dashboard, school-colour theme, crest/favicon, search, Help & guide | Done: API tests plus the real page script run against the live API in a Node DOM harness. Not yet checked by eye in Chrome/Edge |
+| Word class register: one document per class, a section per arm, Class column, signature lines | Done, tested |
+| Excel pupil-list template (How to use + Pupils, dropdowns) and current-list export | Done, tested |
+| Date Added column and "Recent pupils" by date | Done, tested |
+| File names with school, class/arm, session and term; 1.1.x files renamed in place | Done, tested |
+| Download all (ZIP) | Done, tested |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Design preview (planned for v1.2)
-A school-branded web workspace that takes the school's own colours and crest, a branded Word class
-register (one document per class, a section per arm), a proper Excel pupil-list template and file
-names that include the session and term.
-These are **design mockups**, not screenshots of the current app; the sample branding is the
-Fahad Memorial International School demo (fictional pupils).
+## The v1.2 workspace
+The local web app is now a school-branded workspace: the page takes the school's own colours after
+setup, with its crest in the sidebar and as the browser icon. Home shows live tiles, quick actions,
+a pupils-by-class-arm chart, things to check and recent pupils. These are the design images the
+release was built from; the sample branding is the Fahad Memorial International School demo
+(fictional pupils), and any school's own colours and crest replace it automatically.
 
-![Planned Home dashboard](docs/images/design/fmis-home-dashboard.png)
+![Home dashboard](docs/images/design/fmis-home-dashboard.png)
 
-See [docs/DESIGN_PREVIEW.md](docs/DESIGN_PREVIEW.md) for the Word class register mockup and the
-planned scope.
+See [docs/DESIGN_PREVIEW.md](docs/DESIGN_PREVIEW.md) for the Word class register image and the
+v1.2 scope.
 
 ## Troubleshooting
 - **A logo will not upload.** Use PNG or JPG (WebP, BMP, GIF and TIFF also work). The page shrinks
   big phone photos itself; the limit is 10 MB. If a picture is still refused, open it and save it
   again as PNG, then choose it.
 - **The report files did not appear.** Open **Home** and press **Create the class files** (shown
-  when the setup is saved but the workbooks are missing). Files are under
-  `magetech_workspace/output/`, one folder per class. If Windows or antivirus blocks the folder,
-  move the app somewhere like `C:\magetech` and try again.
+  when the setup is saved but the workbooks are missing) or check **Things to check**. Files are
+  under `magetech_workspace/output/`, one folder per class, named with the class/arm and
+  `2026-2027 Term 2`. If Windows or antivirus blocks the folder, move the app somewhere like
+  `C:\magetech` and try again.
+- **Where are my old files?** Upgrading from 1.1.x renames the old pupil register and class
+  workbooks to the new names on first use, keeping typed scores. Old per-arm Word registers are
+  replaced by the new per-class register. Changing the term creates a new set and leaves the
+  previous term's files in place, marked "earlier term" in **My files**.
 - **The browser page is blank or cannot connect.** Start the app again and use the address it
   prints; 8765 may already be used by another program, in which case the app picks the next port.
 - **PDF printing is unavailable.** That needs LibreOffice on the computer. Print from Excel

@@ -7,9 +7,9 @@ CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
 README.md
-demo/Prep 1/Prep1Upper.xlsx
-demo/Prep 1/Prep1Upper_ClassRegister.docx
-demo/Student_Register.xlsx
+demo/Prep 1/Prep 1 - Class Register - 2026-2027 Term 2.docx
+demo/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx
+demo/Student Register - Fahad Memorial International School - 2026-2027.xlsx
 docs/BEGINNER_INTERFACE.md
 docs/CONFIG.md
 docs/DESIGN_PREVIEW.md
@@ -66,6 +66,7 @@ src/magetech_report/export.py
 src/magetech_report/importer.py
 src/magetech_report/intake.py
 src/magetech_report/logo.py
+src/magetech_report/naming.py
 src/magetech_report/pipeline.py
 src/magetech_report/register.py
 src/magetech_report/report.py
@@ -80,4 +81,5 @@ start_windows.bat
 tests/httpx_free_client.py
 tests/test_core.py
 tests/test_regressions.py
+tests/test_v12.py
 tests/test_web.py

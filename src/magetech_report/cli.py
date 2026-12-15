@@ -3,7 +3,24 @@ import sys
 
 from pathlib import Path
 
-from . import config, export, intake, pipeline, scaffold, terms
+from . import config, export, intake, naming, pipeline, scaffold, terms
+
+
+def _nice_pdf_name(workbook, sheets, pupil):
+    """Turn '<Class> <Arm> - Report Card & Broadsheet - <tag>.xlsx' into a clear PDF name."""
+    stem = Path(workbook).stem
+    marker = " - Report Card & Broadsheet - "
+    if marker not in stem:
+        return None
+    arm, tag = stem.split(marker, 1)
+    if len(sheets) == 1:
+        key = sheets[0].lower()
+        kind = {"report": "Report Card", "broadsheet": "Broadsheet"}.get(key, sheets[0])
+    else:
+        kind = "Report Card & Broadsheet"
+    if pupil and kind == "Report Card":
+        kind = f"Report Card - {pupil}"
+    return f"{arm} - {kind} - {tag}.pdf"
 
 
 def free_port(start, count=20):
@@ -29,7 +46,7 @@ def main(argv=None):
     d = sub.add_parser("demo"); d.add_argument("config"); d.add_argument("--out", default="demo")
     b = sub.add_parser("build"); b.add_argument("config"); b.add_argument("--out", default="output"); b.add_argument("--force", action="store_true")
     y = sub.add_parser("sync"); y.add_argument("config"); y.add_argument("--out", default="output")
-    f = sub.add_parser("pdf"); f.add_argument("workbook"); f.add_argument("--out", default="pdf"); f.add_argument("--pupil"); f.add_argument("--sheets", default="Report,Broadsheet")
+    f = sub.add_parser("pdf"); f.add_argument("workbook"); f.add_argument("--out", default="pdf"); f.add_argument("--pupil"); f.add_argument("--sheets")
     w = sub.add_parser("web", help="open the local web interface")
     w.add_argument("--workspace", default="magetech_workspace"); w.add_argument("--port", type=int, default=8765); w.add_argument("--no-browser", action="store_true")
     t = sub.add_parser("term-info"); t.add_argument("term", type=int); t.add_argument("--style", default="auto")
@@ -71,7 +88,12 @@ def main(argv=None):
         return 0
 
     if a.cmd == "pdf":
-        print(export.print_pdf(a.workbook, a.out, tuple(x.strip() for x in a.sheets.split(",")), a.pupil))
+        if a.sheets:
+            sheets = tuple(x.strip() for x in a.sheets.split(","))
+        else:
+            sheets = ("Report",) if a.pupil else ("Report", "Broadsheet")
+        print(export.print_pdf(a.workbook, a.out, sheets, a.pupil,
+                               out_name=_nice_pdf_name(a.workbook, sheets, a.pupil)))
         return 0
 
     if a.cmd in ("build", "sync"):
@@ -85,7 +107,10 @@ def main(argv=None):
             created, skipped = pipeline.build_real(cfg, a.out, base, a.force)
             for p_ in created: print("created ", p_)
             for p_ in skipped: print("kept    ", p_, "(already exists; use `sync` to update pupils, or --force to rebuild)")
-            print("Add pupils to Student_Register.xlsx any time, then run: magetech-report sync", a.config, "--out", a.out)
+            if not created and not skipped:
+                print("No class arms in the school setup.")
+            print("Add pupils to", Path(a.out) / naming.master_name(cfg),
+                  "any time, then run: magetech-report sync", a.config, "--out", a.out)
             return 0
         res = pipeline.sync_all(cfg, a.out, base)
         for p_, n in res["synced"]: print(f"synced {n:>3} pupils  {p_}")

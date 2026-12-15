@@ -10,14 +10,16 @@ import logging
 import re
 import shutil
 import threading
+import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from .. import __version__, colors, config, export, importer, pipeline, register, scaffold
+from .. import __version__, colors, config, export, importer, naming, pipeline, register
 from .. import logo as logo_mod
 
 log = logging.getLogger("magetech_report.web")
@@ -25,6 +27,7 @@ log = logging.getLogger("magetech_report.web")
 STATIC = Path(__file__).parent / "static"
 MAX_UPLOAD = 5 * 1024 * 1024         # pupil list uploads
 MAX_LOGO = logo_mod.MAX_BYTES        # logos are normalised, so they can be bigger
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 DEFAULT_GRADING = [
     {"min": 70, "grade": "A", "remark": "Excellent"},
     {"min": 60, "grade": "B", "remark": "Very Good"},
@@ -70,6 +73,13 @@ def _as_list(value):
     else:
         return []
     return [item.strip() for item in items if item.strip()]
+
+
+def _attachment(resp, filename):
+    """Set a Content-Disposition header that works for unicode school names."""
+    ascii_name = filename.encode("ascii", "ignore").decode().replace('"', "").strip() or "download"
+    resp.headers["Content-Disposition"] = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
+    return resp
 
 
 def _friendly(err):
@@ -128,7 +138,7 @@ def _action_error(exc):
                 "picture, then create the files.")
     errno = getattr(exc, "errno", None)
     if isinstance(exc, PermissionError) or errno in (5, 13):
-        return ("The files could not be saved. If a report file or Student_Register.xlsx is open "
+        return ("The files could not be saved. If a report file or the pupil register is open "
                 "in Excel, close it, then try again. An antivirus program can also block the folder.")
     if errno == 28:
         return "The disk is full. Free some space on this computer, then try again."
@@ -162,7 +172,7 @@ def create_app(workspace) -> FastAPI:
 
     cfg_file = ws / "school.config.json"
     out_dir = ws / "output"
-    master = out_dir / "Student_Register.xlsx"
+    pdf_dir = ws / "pdf"
 
     # ---------- helpers ----------
     def read_cfg():
@@ -191,6 +201,16 @@ def create_app(workspace) -> FastAPI:
             raise HTTPException(409, "Please finish the school setup first.")
         return cfg
 
+    def master_path(cfg):
+        return out_dir / naming.master_name(cfg or {})
+
+    def ensure_migrated(cfg):
+        """Rename 1.1.x files to the v1.2 names (keeps typed scores)."""
+        try:
+            naming.migrate(cfg, out_dir)
+        except Exception:
+            log.exception("Old report files could not be renamed")
+
     def logo_file():
         return logo_mod.resolve(ws, load_cfg() or {})
 
@@ -212,22 +232,41 @@ def create_app(workspace) -> FastAPI:
 
     def safe_path(rel: str) -> Path:
         p = (ws / rel).resolve()
-        ok = p.is_file() and (out_dir.resolve() in p.parents or (ws / "pdf").resolve() in p.parents)
+        ok = p.is_file() and (out_dir.resolve() in p.parents or pdf_dir.resolve() in p.parents)
         if not ok or p.suffix.lower() not in (".xlsx", ".docx", ".pdf"):
             raise HTTPException(404, "File not found.")
         return p
 
-    def files():
+    def _current_file(cfg, name):
+        if not isinstance(cfg, dict):
+            return False
+        sess = naming.session_slug(cfg)
+        return (name == naming.master_name(cfg) or naming.tag(cfg) in name
+                or (sess in name and ("Pupil List" in name or "Template" in name)))
+
+    def files(cfg):
         res = []
         for p in sorted(out_dir.rglob("*")):
-            if p.is_file() and p.suffix.lower() in (".xlsx", ".docx") and not p.name.startswith("~"):
-                kind = "register" if p.name == "Student_Register.xlsx" else ("class_register" if p.name.endswith("_ClassRegister.docx") else "workbook")
-                res.append({"path": str(p.relative_to(ws)), "name": p.name, "folder": p.parent.name if p.parent != out_dir else "",
-                            "kind": kind, "size": p.stat().st_size})
+            if not p.is_file() or p.suffix.lower() not in (".xlsx", ".docx") or p.name.startswith("~"):
+                continue
+            if p.parent == out_dir and isinstance(cfg, dict) and p.name == naming.master_name(cfg):
+                kind = "register"
+            elif p.suffix.lower() == ".docx":
+                kind = "class_register"
+            else:
+                kind = "workbook"
+            res.append({"path": str(p.relative_to(ws)), "name": p.name,
+                        "folder": "" if p.parent == out_dir else p.parent.name,
+                        "kind": kind, "size": p.stat().st_size, "current": _current_file(cfg, p.name)})
+        if pdf_dir.is_dir():
+            for p in sorted(pdf_dir.glob("*.pdf")):
+                res.append({"path": str(p.relative_to(ws)), "name": p.name, "folder": "PDF",
+                            "kind": "pdf", "size": p.stat().st_size, "current": _current_file(cfg, p.name)})
         return res
 
-    def read_pupils():
-        return register.read_master(master) if master.exists() else []
+    def read_pupils(cfg):
+        p = master_path(cfg)
+        return register.read_master(p) if p.exists() else []
 
     def read_upload(data: bytes, limit=MAX_UPLOAD):
         if len(data) > limit:
@@ -239,17 +278,28 @@ def create_app(workspace) -> FastAPI:
 
     def _sync_result(res):
         return {"synced": [{"path": str(Path(p).relative_to(ws)), "pupils": n} for p, n in res["synced"]],
-                "unplaced": [{"id": s["id"], "name": s["name"], "class": s["class"], "arm": s["arm"]} for s in res["unassigned"]]}
+                "unplaced": [{"id": s["id"], "name": s["name"], "class": s["class"], "arm": s["arm"]} for s in res["unassigned"]],
+                "registers": [str(Path(p).relative_to(ws)) for p in res.get("registers", [])]}
 
     # ---------- state ----------
     def _state_payload(cfg, extra_warning=None):
         notes = [extra_warning] if extra_warning else []
+        if isinstance(cfg, dict):
+            incomplete = (not isinstance(cfg.get("classes"), list) or not cfg.get("classes")
+                          or not isinstance(cfg.get("academic"), dict) or not cfg.get("academic")
+                          or not isinstance(cfg.get("school"), dict) or not cfg.get("school")
+                          or not isinstance(cfg.get("colors"), dict)
+                          or not isinstance(cfg.get("grading"), list) or not cfg.get("grading"))
+            if incomplete:
+                notes.append("Your school setup is incomplete. Please finish the school setup in School setup and save it.")
         pupils = []
-        try:
-            pupils = read_pupils()
-        except Exception:
-            log.exception("The master register could not be read")
-            notes.append("The pupil list could not be read. Open Student_Register.xlsx and check it.")
+        if isinstance(cfg, dict):
+            ensure_migrated(cfg)
+            try:
+                pupils = read_pupils(cfg)
+            except Exception:
+                log.exception("The master register could not be read")
+                notes.append("The pupil list could not be read. Open the pupil register file in Excel and check it.")
 
         classes = [c for c in cfg.get("classes") or [] if isinstance(c, dict)] if isinstance(cfg, dict) else []
         known = set()
@@ -267,24 +317,30 @@ def create_app(workspace) -> FastAPI:
             else:
                 unplaced += 1
 
-        arms = []
-        if cfg:
-            try:
-                planned = scaffold.plan(cfg)
-            except Exception:
-                log.exception("The class workbooks could not be planned")
-                notes.append("Some class names could not be used. Please check the class names in School settings.")
-                planned = []
-            pairs = [(str(c.get("name", "")), str(a)) for c in classes for a in (c.get("arms") or [])]
-            for (folder, fname), (cname, arm) in zip(planned, pairs):
-                wbp = out_dir / folder / fname
-                doc = out_dir / folder / fname.replace(".xlsx", "_ClassRegister.docx")
-                arms.append({"class": cname, "arm": arm, "pupils": per_arm.get(f"{cname}|{arm}", 0),
-                             "workbook": str(wbp.relative_to(ws)) if wbp.exists() else None,
-                             "class_register": str(doc.relative_to(ws)) if doc.exists() else None})
+        arms, class_list = [], []
+        if isinstance(cfg, dict):
+            for c in classes:
+                cname = str(c.get("name", ""))
+                carms = [str(a) for a in (c.get("arms") or [])]
+                folder = naming.class_folder(cfg, cname)
+                reg_path = out_dir / folder / naming.class_register_name(cfg, cname)
+                reg_rel = naming.class_register_rel(cfg, cname) if reg_path.exists() else None
+                ready = 0
+                for arm in carms:
+                    wbp = out_dir / folder / naming.workbook_name(cfg, cname, arm)
+                    exists = wbp.exists()
+                    if exists:
+                        ready += 1
+                    arms.append({"class": cname, "arm": arm, "pupils": per_arm.get(f"{cname}|{arm}", 0),
+                                 "folder": folder,
+                                 "workbook": str(wbp.relative_to(ws)) if exists else None,
+                                 "class_register": reg_rel})
+                class_list.append({"name": cname, "arms": carms,
+                                   "pupils": sum(per_arm.get(f"{cname}|{arm}", 0) for arm in carms),
+                                   "register": reg_rel, "workbooks": ready, "workbook_count": len(carms)})
 
         try:
-            listed = files()
+            listed = files(cfg)
         except Exception:
             log.exception("The output files could not be listed")
             notes.append("The file list could not be read. Refresh the page to try again.")
@@ -295,11 +351,24 @@ def create_app(workspace) -> FastAPI:
             log.exception("The school logo could not be found")
             has_logo = False
 
+        recent = []
+        if pupils:
+            indexed = list(enumerate(pupils))
+            indexed.sort(key=lambda t: (t[1].get("date_added") or "", t[0]), reverse=True)
+            for _, s in indexed[:5]:
+                recent.append({"id": s["id"], "name": s["name"], "class": s["class"], "arm": s["arm"],
+                               "date_added": s.get("date_added") or "",
+                               "placed": (s["class"].lower(), s["arm"].lower()) in known})
+
         payload = {"version": __version__, "workspace": str(ws), "configured": isinstance(cfg, dict), "config": cfg,
-                   "arms": arms, "has_logo": has_logo, "pupils": len(pupils), "per_arm": per_arm,
-                   "unplaced": unplaced, "files": listed,
+                   "classes": class_list, "arms": arms, "has_logo": has_logo, "pupils": len(pupils),
+                   "per_arm": per_arm, "unplaced": unplaced, "files": listed, "recent_pupils": recent,
                    "can_print_pdf": bool(shutil.which("soffice") or shutil.which("libreoffice")),
                    "default_grading": DEFAULT_GRADING}
+        if isinstance(cfg, dict):
+            payload["names"] = {"master": naming.master_rel(cfg), "template": naming.template_filename(cfg),
+                                "pupil_list": naming.pupil_list_filename(cfg), "zip": naming.zip_filename(cfg),
+                                "tag": naming.tag(cfg)}
         if notes:
             payload["warning"] = " ".join(dict.fromkeys(notes))
         return payload
@@ -317,8 +386,15 @@ def create_app(workspace) -> FastAPI:
             return _state_payload(cfg, warning)
         except Exception:
             log.exception("The app state could not be prepared")
-            return _state_payload(None, "The app could not read your files. Please close any program "
-                                        "that is using them, then refresh this page.")
+            try:
+                return _state_payload(None, "The app could not read your files. Please close any program "
+                                            "that is using them, then refresh this page.")
+            except Exception:
+                return {"version": __version__, "workspace": str(ws), "configured": False, "config": None,
+                        "classes": [], "arms": [], "files": [], "recent_pupils": [], "has_logo": False,
+                        "pupils": 0, "per_arm": {}, "unplaced": 0, "can_print_pdf": False,
+                        "default_grading": DEFAULT_GRADING,
+                        "warning": "The app could not read your files. Please refresh this page."}
 
     # ---------- setup ----------
     @app.post("/api/logo")
@@ -487,14 +563,20 @@ def create_app(workspace) -> FastAPI:
             try:
                 refresh_cfg_logo(cfg)
                 created, skipped = pipeline.build_real(cfg, out_dir, ws, force=body.force)
-                if read_pupils():
+                students = read_pupils(cfg)
+                if students:
                     res = pipeline.sync_all(cfg, out_dir, ws)
                 else:
                     # Nothing to sync: rebuilding every register would only double the wait.
-                    res = {"synced": [], "missing": [], "unassigned": []}
+                    res = {"synced": [], "missing": [], "unassigned": [], "registers": []}
+                regs = [str(p.relative_to(ws)) for p in pipeline.class_register_paths(cfg, out_dir) if p.exists()]
+                master_rel = str(master_path(cfg).relative_to(ws))
             except Exception as exc:
                 raise _failure(exc, "Build")
-        return {"created": _rel(created), "kept": _rel(skipped), **_sync_result(res)}
+        payload = {"created": _rel(created), "kept": _rel(skipped), "master": master_rel}
+        payload.update(_sync_result(res))
+        payload["registers"] = regs
+        return payload
 
     @app.post("/api/sync")
     def sync():
@@ -511,18 +593,30 @@ def create_app(workspace) -> FastAPI:
     @app.get("/api/register/template")
     def template():
         cfg = need_cfg()
+        ensure_migrated(cfg)
         buffer = io.BytesIO()
         try:
-            register.build_master(cfg, [], buffer)
+            register.build_template(cfg, buffer)
         except Exception as exc:
             raise _failure(exc, "Template")
-        resp = Response(content=buffer.getvalue(),
-                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        resp.headers["Content-Disposition"] = 'attachment; filename="Pupil_List_Template.xlsx"'
-        return resp
+        resp = Response(content=buffer.getvalue(), media_type=XLSX_MIME)
+        return _attachment(resp, naming.template_filename(cfg))
+
+    @app.get("/api/register/export")
+    def export_pupil_list():
+        cfg = need_cfg()
+        ensure_migrated(cfg)
+        buffer = io.BytesIO()
+        try:
+            register.build_pupil_list(cfg, read_pupils(cfg), buffer)
+        except Exception as exc:
+            raise _failure(exc, "Pupil list export")
+        resp = Response(content=buffer.getvalue(), media_type=XLSX_MIME)
+        return _attachment(resp, naming.pupil_list_filename(cfg))
 
     async def _parse(file, default_class, default_arm):
         cfg = need_cfg()
+        ensure_migrated(cfg)
         data = read_upload(await file.read())
         try:
             rows = importer.read(data, file.filename)
@@ -538,7 +632,7 @@ def create_app(workspace) -> FastAPI:
     @app.post("/api/register/preview")
     async def preview(file: UploadFile = File(...), default_class: str = Form(""), default_arm: str = Form("")):
         cfg, rows, good, problems = await _parse(file, default_class, default_arm)
-        have = {s["id"] for s in read_pupils()}
+        have = {s["id"] for s in read_pupils(cfg)}
         return {"total": len(rows), "ok": len(good), "will_update": sum(1 for g in good if g["id"] in have),
                 "will_add": sum(1 for g in good if g["id"] not in have), "problems": problems[:200],
                 "problem_count": len(problems), "sample": good[:8]}
@@ -550,6 +644,7 @@ def create_app(workspace) -> FastAPI:
             raise HTTPException(400, "There are no valid pupils to add. Check the problems list.")
         with lock:
             try:
+                master = master_path(cfg)
                 if not master.exists():
                     register.build_master(cfg, [], master)
                 added, updated = register.merge_into_master(master, good)
@@ -561,11 +656,13 @@ def create_app(workspace) -> FastAPI:
     @app.post("/api/pupils")
     def add_pupil(p: PupilIn):
         cfg = need_cfg()
+        ensure_migrated(cfg)
         good, problems = importer.check([{"id": p.id.strip(), "name": p.name.strip(), "class": p.cls, "arm": p.arm}], cfg)
         if problems:
             raise HTTPException(400, f"Cannot add this pupil: {problems[0]['issue']}.")
         with lock:
             try:
+                master = master_path(cfg)
                 if not master.exists():
                     register.build_master(cfg, [], master)
                 added, updated = register.merge_into_master(master, good)
@@ -576,8 +673,17 @@ def create_app(workspace) -> FastAPI:
 
     @app.get("/api/pupils")
     def list_pupils(q: str = "", limit: int = 100):
+        cfg = load_cfg()
+        if not isinstance(cfg, dict):
+            return {"total": 0, "pupils": []}
+        ensure_migrated(cfg)
         q = q.strip().lower()
-        rows = [s for s in read_pupils() if not q or q in s["name"].lower() or q in s["id"].lower()]
+        try:
+            rows = read_pupils(cfg)
+        except Exception:
+            log.exception("The pupil list could not be read")
+            raise HTTPException(500, "The pupil list could not be read. Please refresh the page and try again.")
+        rows = [s for s in rows if not q or q in s["name"].lower() or q in s["id"].lower()]
         return {"total": len(rows), "pupils": rows[:max(1, min(limit, 500))]}
 
     # ---------- files and printing ----------
@@ -586,15 +692,57 @@ def create_app(workspace) -> FastAPI:
         p = safe_path(path)
         return FileResponse(p, filename=p.name)
 
+    @app.get("/api/download/all")
+    def download_all():
+        cfg = need_cfg()
+        ensure_migrated(cfg)
+        items = []
+        master = master_path(cfg)
+        if master.exists():
+            items.append((master, master.name))
+        for c in cfg.get("classes", []):
+            cname = c.get("name", "")
+            folder = naming.class_folder(cfg, cname)
+            for arm in c.get("arms", []):
+                p = out_dir / folder / naming.workbook_name(cfg, cname, arm)
+                if p.exists():
+                    items.append((p, f"{folder}/{p.name}"))
+            reg = out_dir / folder / naming.class_register_name(cfg, cname)
+            if reg.exists():
+                items.append((reg, f"{folder}/{reg.name}"))
+        if not items:
+            raise HTTPException(404, "There are no files to download yet. Create the class files first.")
+        buffer = io.BytesIO()
+        try:
+            with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+                for path, arcname in items:
+                    zf.write(path, arcname)
+        except OSError as exc:
+            raise _failure(exc, "ZIP download")
+        resp = Response(content=buffer.getvalue(), media_type="application/zip")
+        return _attachment(resp, naming.zip_filename(cfg))
+
     @app.post("/api/pdf")
     def make_pdf(body: PdfIn):
         if not (shutil.which("soffice") or shutil.which("libreoffice")):
             raise HTTPException(501, "To print as PDF, LibreOffice must be installed on this computer. You can still print straight from Excel.")
+        cfg = need_cfg()
+        ensure_migrated(cfg)
         wb = safe_path(body.workbook)
-        if wb.suffix.lower() != ".xlsx" or wb.name == "Student_Register.xlsx":
+        if wb.suffix.lower() != ".xlsx":
             raise HTTPException(400, "Choose a class workbook.")
+        match = naming.arm_for_workbook(cfg, str(body.workbook).replace("\\", "/"))
+        if not match:
+            raise HTTPException(400, "Choose a class workbook.")
+        cname, arm = match
         try:
-            pdf = export.print_pdf(wb, ws / "pdf", pupil_id=(body.pupil_id or None))
+            if body.pupil_id:
+                found = next((s for s in read_pupils(cfg) if s["id"] == body.pupil_id), None)
+                pname = found["name"] if found else body.pupil_id
+                pdf = export.print_pdf(wb, pdf_dir, sheets=("Report",), pupil_id=body.pupil_id,
+                                       out_name=naming.pdf_report_name(cfg, cname, arm, pupil_name=pname))
+            else:
+                pdf = export.print_pdf(wb, pdf_dir, out_name=naming.pdf_both_name(cfg, cname, arm))
         except Exception:
             log.exception("Could not make the PDF")
             raise HTTPException(500, "Could not make the PDF. Please try again.")

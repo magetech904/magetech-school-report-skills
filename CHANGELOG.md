@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.0
+- **New school-branded web workspace ("Crest").** White sidebar with the school crest, name and
+  session/term; top bar with search, date and session/term chip; Home dashboard with live tiles
+  (pupils, class arms, subjects, workbooks, Word registers), Quick actions, a **Pupils by class
+  arm** chart, **Things to check** built from the app's real state and **Recent pupils**. All
+  colours come from the school's own primary/secondary colours (derived tints, readable contrast);
+  the crest becomes the sidebar logo, avatar and browser icon. The setup wizard has a live
+  report-header preview. New **Help & guide** tab and a **School setup** summary.
+- **Word class register is now one document per class**, named after the class
+  (`Grade 1 - Class Register - 2026-2027 Term 2.docx`), with a **section per arm**: each arm starts
+  on a new page and keeps its own table and Class Teacher / Head Teacher signature lines. Added a
+  **Class** column, school-coloured header, running header on later pages and page numbers.
+- **Excel pupil-list template** (`Pupil List Template - <School> - <Session>.xlsx`): "How to use"
+  sheet plus "Pupils" sheet with Class/Arm dropdowns from the setup; plus **Download current pupil
+  list**. Example rows in the template are never imported.
+- **Date Added** column in the master pupil register; "Recent pupils" is ordered by date added and
+  the date is kept when a pupil is updated.
+- **Clear file names** with school, class/arm, session and term, e.g.
+  `output/Grade 1/Grade 1 A - Report Card & Broadsheet - 2026-2027 Term 2.xlsx`,
+  `Student Register - <School> - 2026-2027.xlsx`, `pdf/Grade 1 A - Report Card - Ada Obi -
+  2026-2027 Term 2.pdf`. Existing 1.1.x files are renamed in place on first use (typed scores
+  kept); a new term creates a fresh set and leaves the previous term's files alone.
+- **Download all (ZIP)** of the master register, current-term class workbooks and class registers.
+- Print tab lists existing PDFs; single-pupil PDF is the report card page only, named after pupil.
+- Demo rebuilt with the new names. 12 new tests cover naming, register sections, template import,
+  Date Added, ZIP, term change and migration (70 tests in total).
+
 ## 1.1.1
 - **Fix: the report files are generated even when the logo is a print-ready CMYK JPEG.** Every
   uploaded logo is now re-encoded to a clean RGB PNG (rotated correctly, resized, transparent

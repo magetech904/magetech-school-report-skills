@@ -111,9 +111,9 @@ def build_arm_workbook(cfg, class_name, arm, students, subjects, path, scores=No
     # ---- Register (values synced from master) ----
     rs = wb["Register"]
     rs.sheet_view.showGridLines = False
-    rs["A1"] = "Register (synced from Student_Register.xlsx. Do not type here; edit the master register)."
+    rs["A1"] = "Register (synced from the pupil register. Do not type here; edit the master register)."
     rs["A1"].font = st.font(11, True, pri)
-    for i, h in enumerate(reg.HEAD, 1):
+    for i, h in enumerate(reg.HEAD[:5], 1):
         c = rs.cell(4, i, h)
         c.font, c.fill, c.alignment = st.font(10, True, "FFFFFF"), st.fill(pri), st.center()
     reg.write_arm_register(rs, students)

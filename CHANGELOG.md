@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.0.0
+- **Multi-school portal (hosted Vercel app).** The home page is now a landing page with
+  **Set up your school** (self-signup: school name, school code, email, password) and
+  **Open your school** (enter your school code). Every school gets its own path,
+  `https://<project>.vercel.app/s/<school-code>/`, its own **private password**, and its own
+  workspace in the private Vercel Blob store under `schools/<school-code>/`. New schools start
+  blank, so the setup wizard opens for them; schools cannot read or change each other's data
+  (separate storage prefix, password hash and session secret; cookies scoped to `/s/<code>/`).
+- The school report workspace is unchanged once inside: same Home, Pupils, My files, Print,
+  School setup, Help & guide, and the same onboarding wizard for a new school.
+- `registry.json` in the private Blob store lists schools (name, email, code; no passwords). The
+  password hash stays inside each school's own workspace (`.web-auth.json`); session cookies are
+  signed per school and scoped to its path.
+- **Existing single-school deployment moves automatically.** Files under the old `workspace/`
+  folder are moved to `schools/<code>/` and registered on first use, keeping the setup, logo,
+  files and the old password. For Fahad Memorial the code becomes `fahad-memorial`, so its new
+  address is `/s/fahad-memorial/`.
+- Self-signup rules: school code 3–40 lower-case letters/numbers/dashes (suggested from the
+  school name, editable), valid email, password of 8+ characters, unique code (409 if taken),
+  reserved words refused, and a limit of 10 new schools per connection per 10 minutes
+  (`MAGETECH_MAX_SCHOOLS` caps the total, default 500). Signup logs the new school in; no email
+  verification yet (the email is stored for the owner's records).
+- The single-school local app and `magetech-report web` are unchanged (still one school on your
+  PC, same login page and password). Only the hosted Vercel entry point (`app.py`) is the
+  multi-school portal. `create_vercel_app` (single-school cloud mode) stays for compatibility.
+- 7 new portal tests (94 total) with a fake private Blob store: landing + signup + blank wizard,
+  own path and cookie, setup/build under the school's prefix, two schools isolated (data, cookies
+  and passwords do not cross), fresh-instance persistence, legacy `workspace/` migration keeping
+  the old password, signup validation/duplicate codes, relative UI API paths, host filter.
+
 ## 1.4.1
 - **Fix the Vercel deployment.** Vercel installs the project's *base* dependencies from
   `pyproject.toml` (the `web`/`host` extras are not installed there), so the first deployment

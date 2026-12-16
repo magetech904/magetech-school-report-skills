@@ -162,10 +162,12 @@ class PasswordManagement(AuthBase):
     def test_ui_has_sign_out_and_login_page_is_offline_ready(self):
         static = Path(__file__).resolve().parent.parent / "src" / "magetech_report" / "web" / "static"
         index = (static / "index.html").read_text(encoding="utf-8")
-        self.assertIn("/api/logout", index)
+        self.assertIn("api/logout", index)
+        self.assertNotIn('"/api/', index)  # API calls are relative, so the page works under /s/<school>/
         login = (static / "login.html").read_text(encoding="utf-8")
         self.assertIn("Magetech", login)
-        self.assertIn("/api/auth/status", login)
+        self.assertIn("api/auth/status", login)
+        self.assertNotIn('"/api/', login)
         self.assertNotIn("http://", login)
         self.assertNotIn("<script src", login)
         self.assertNotIn("<link rel=\"stylesheet\"", login)

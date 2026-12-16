@@ -640,7 +640,7 @@ function activeColors() {
   return { primary: normHex(c && c.primary, DEFAULTS.primary), secondary: normHex(c && c.secondary, DEFAULTS.secondary) };
 }
 function applyTheme() { const c = activeColors(); setVars(themeFrom(c.primary, c.secondary)); }
-function logoUrl() { return "/api/logo?t=" + (S.logoToken || 0); }
+function logoUrl() { return "api/logo?t=" + (S.logoToken || 0); }
 function updateFavicon() {
   const link = document.getElementById("favicon");
   if (!link) return;
@@ -781,7 +781,7 @@ function normalizeState(sv) {
   return out;
 }
 async function refresh() {
-  const sv = await api("/api/state");
+  const sv = await api("api/state");
   S.server = normalizeState(sv);
   return S.server;
 }
@@ -944,10 +944,10 @@ function renderSidebar() {
       nav("settings", "settings", "School setup", "settings"),
       nav("help", "help", "Help & guide", "help")),
     h("div", { class: "side-foot" },
-      h("b", {}, h("span", { class: "dot", "aria-hidden": "true" }), "Saved on this computer"),
-      h("p", {}, "Your files are stored on this computer."),
+      h("b", {}, h("span", { class: "dot", "aria-hidden": "true" }), "Saved automatically"),
+      h("p", {}, "Your files stay in your school workspace."),
       h("span", {}, ver),
-      h("button", { type: "button", class: "signout", id: "signout-btn", title: "Lock this workspace on this device", on: { click: () => { fetch("/api/logout", { method: "POST" }).catch(() => {}).then(() => { location.href = "/login"; }); } } }, "Sign out")));
+      h("button", { type: "button", class: "signout", id: "signout-btn", title: "Lock this workspace on this device", on: { click: () => { fetch("api/logout", { method: "POST" }).catch(() => {}).then(() => { location.href = "login"; }); } } }, "Sign out")));
 }
 function renderTopbar() {
   const sv = S.server;
@@ -1031,7 +1031,7 @@ function openFiles(cls) {
   render();
   if (!cls) scrollTop();
 }
-function downloadUrl(path) { return "/api/download?path=" + encodeURIComponent(path); }
+function downloadUrl(path) { return "api/download?path=" + encodeURIComponent(path); }
 function triggerDownload(path) {
   try { window.location.href = downloadUrl(path); } catch (e) { /* ignore */ }
 }
@@ -1280,7 +1280,7 @@ async function handleLogoFile(file) {
     const prepared = await prepareLogo(file);
     const fd = new FormData();
     fd.append("file", prepared.blob, prepared.name);
-    const res = await api("/api/logo", { method: "POST", body: fd });
+    const res = await api("api/logo", { method: "POST", body: fd });
     let colours = false;
     if (S.draft) { S.draft.logoDone = true; colours = adoptLogoColors(S.draft, res); saveDraft(); }
     S.logoMsg = colours ? "Logo added. Colours picked from your logo." : "Logo added.";
@@ -1299,7 +1299,7 @@ async function removeLogo() {
   if (!window.confirm("Remove the school logo? Report sheets will have no logo until you add one again.")) return;
   S.logoBusy = true; S.logoErr = null; S.logoMsg = null; render();
   try {
-    const r = await fetch("/api/logo", { method: "DELETE" });
+    const r = await fetch("api/logo", { method: "DELETE" });
     if (!r.ok) throw new Error("The logo could not be removed. Please try again, or choose a new picture to replace it.");
     if (S.draft) S.draft.logoDone = false;
     saveDraft();
@@ -1539,8 +1539,8 @@ async function createSchool() {
   S.busy = true; S.err = null; S.banner = null; render();
   let res = null;
   try {
-    await post("/api/config", draftToConfig(S.draft));
-    res = await post("/api/build", {});
+    await post("api/config", draftToConfig(S.draft));
+    res = await post("api/build", {});
   } catch (e) {
     S.err = e.list || errText(e);
     S.busy = false;
@@ -1630,7 +1630,7 @@ async function doCreate(from) {
   S.banner = null;
   render();
   try {
-    const res = await post("/api/build", {});
+    const res = await post("api/build", {});
     const unplaced = arr(res && res.unplaced);
     let text = "Your files are ready: " + fileSummary(res) + ".";
     if (unplaced.length) text += " " + unplaced.length + " pupil" + (unplaced.length === 1 ? " has a class or arm that is not" : "s have a class or arm that are not") + " in your setup.";
@@ -1652,7 +1652,7 @@ async function doSync(from) {
   S.banner = null;
   render();
   try {
-    const res = await post("/api/sync");
+    const res = await post("api/sync");
     const m = syncMessage(res);
     S.actions.sync = { busy: false };
     setBanner(m.kind, m.text);
@@ -1673,7 +1673,7 @@ async function doRebuild() {
   S.banner = null;
   render();
   try {
-    const res = await post("/api/build", { force: true });
+    const res = await post("api/build", { force: true });
     S.actions.rebuild = { busy: false, msg: { kind: "ok", text: "All class workbooks were rebuilt: " + fileSummary(res) + "." } };
     try { await refresh(); } catch (e2) { S.actions.rebuild.msg = { kind: "warn", text: "The workbooks were rebuilt, but this page could not read them back. Please refresh the page." }; }
   } catch (e) {
@@ -1824,7 +1824,7 @@ function tabHome() {
         h("button", { type: "button", class: "chip", id: "qa-preview", on: { click: editSetup } }, "Preview")])));
   return h("div", { class: "tab", id: "tab-home", "data-tab": "home" },
     pageHead("Home", "Welcome back. Here's where your report sheets stand today.", [
-      h("a", { class: "btn ghost", id: "home-download-all", href: "/api/download/all", download: "" }, icon("download"), "Download all"),
+      h("a", { class: "btn ghost", id: "home-download-all", href: "api/download/all", download: "" }, icon("download"), "Download all"),
       h("button", { type: "button", class: "btn", id: "home-add-pupils", on: { click: () => openPupilsTab("", null) } }, icon("plus"), "Add pupils"),
     ]),
     stats,
@@ -1853,7 +1853,7 @@ async function addOne() {
   if (!one.cls || !one.arm) { one.msg = { kind: "bad", text: "Please add a class and arm in School setup first." }; render(); return; }
   one.busy = true; one.msg = null; render();
   try {
-    const r = await post("/api/pupils", { id: id, name: name, cls: one.cls, arm: one.arm });
+    const r = await post("api/pupils", { id: id, name: name, cls: one.cls, arm: one.arm });
     const unplaced = arr(r && r.unplaced);
     let text = r && r.added ? "Pupil added." : "Pupil updated.";
     if (unplaced.length) text += " " + unplaced.length + " pupil" + (unplaced.length === 1 ? " has a class or arm that is not" : "s have a class or arm that are not") + " in your setup.";
@@ -1885,7 +1885,7 @@ async function pickImportFile(file) {
   S.previewLoading = true;
   render();
   try {
-    const res = await api("/api/register/preview", { method: "POST", body: importForm() });
+    const res = await api("api/register/preview", { method: "POST", body: importForm() });
     if (S.upload !== file) return;
     S.preview = res;
     S.previewLoading = false;
@@ -1902,7 +1902,7 @@ async function doImport() {
   S.imp.busy = true; S.impErr = null;
   render();
   try {
-    const r = await api("/api/register/import", { method: "POST", body: importForm() });
+    const r = await api("api/register/import", { method: "POST", body: importForm() });
     const unplaced = arr(r && r.unplaced);
     let text = "Done. " + (Number(r && r.added) || 0) + " added, " + (Number(r && r.updated) || 0) + " updated" + (r && r.skipped ? ", " + r.skipped + " skipped" : "") + ". Your class sheets and class registers are up to date.";
     if (unplaced.length) text += " " + unplaced.length + " pupil" + (unplaced.length === 1 ? " has a class or arm that is not" : "s have a class or arm that are not") + " in your setup.";
@@ -1984,7 +1984,7 @@ async function loadPupilList() {
   S.pupilList = { loading: true, error: null, data: cached, query: q };
   drawPupilList();
   try {
-    const r = await api("/api/pupils?q=" + encodeURIComponent(q) + "&limit=100");
+    const r = await api("api/pupils?q=" + encodeURIComponent(q) + "&limit=100");
     if (seq !== pupilListSeq || S.tab !== "pupils" || S.step >= 0 || S.pupilQ !== q) return;
     S.pupilList = { loading: false, error: null, data: { total: Math.max(0, Number(r && r.total) || 0), pupils: arr(r && r.pupils).map(normPupil).filter(Boolean) }, query: q };
   } catch (e) {
@@ -2058,8 +2058,8 @@ function tabPupils() {
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, "Import pupils from a list"), h("p", { class: "sub" }, "Use an Excel or CSV file with the columns Student ID, Student Name, Class and Arm. Adding the same ID again updates that pupil. It never makes a duplicate.")),
       h("div", { class: "chips" },
-        h("a", { class: "chip", id: "import-template-link", href: "/api/register/template", download: "" }, icon("download"), "Excel template"),
-        h("a", { class: "chip", id: "import-current-link", href: "/api/register/export", download: "" }, icon("download"), "Current list"))),
+        h("a", { class: "chip", id: "import-template-link", href: "api/register/template", download: "" }, icon("download"), "Excel template"),
+        h("a", { class: "chip", id: "import-current-link", href: "api/register/export", download: "" }, icon("download"), "Current list"))),
     drop, fileIn,
     h("div", { class: "row" },
       field("If your file has no Class column, put pupils in", impClsSel, null, true),
@@ -2079,8 +2079,8 @@ function tabPupils() {
     h("div", { id: "pupils-list-body" }, h("div", { class: "empty small" }, h("span", { class: "spin" }), h("p", {}, "Loading pupils…"))));
   return h("div", { class: "tab", id: "tab-pupils", "data-tab": "pupils" },
     pageHead("Pupils", sv.pupils + " pupil" + (sv.pupils === 1 ? "" : "s") + " on the register" + (sv.unplaced ? " · " + sv.unplaced + " need a class" : "") + ". Add them one by one or import your Excel list.", [
-      h("a", { class: "btn ghost", id: "dl-template", href: "/api/register/template", download: "" }, icon("download"), "Excel template"),
-      h("a", { class: "btn ghost", id: "dl-current-list", href: "/api/register/export", download: "" }, icon("download"), "Current list"),
+      h("a", { class: "btn ghost", id: "dl-template", href: "api/register/template", download: "" }, icon("download"), "Excel template"),
+      h("a", { class: "btn ghost", id: "dl-current-list", href: "api/register/export", download: "" }, icon("download"), "Current list"),
     ]),
     addCard, impCard, listCard);
 }
@@ -2126,8 +2126,8 @@ function masterCard(sv, master) {
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, "Master pupil register"), h("p", { class: "sub" }, "The full list of pupils in Excel. Open it to edit pupils, then press Update from the register.")),
       h("div", { class: "chips" },
-        h("a", { class: "chip", id: "files-template", href: "/api/register/template", download: "", title: names.template || "Blank pupil list template" }, icon("download"), "Template"),
-        h("a", { class: "chip", id: "files-current-list", href: "/api/register/export", download: "", title: names.pupil_list || "Current pupil list" }, icon("download"), "Current list"))),
+        h("a", { class: "chip", id: "files-template", href: "api/register/template", download: "", title: names.template || "Blank pupil list template" }, icon("download"), "Template"),
+        h("a", { class: "chip", id: "files-current-list", href: "api/register/export", download: "", title: names.pupil_list || "Current pupil list" }, icon("download"), "Current list"))),
     master.length ? h("div", { class: "file-list" }, master.map(fileRow)) : h("p", { class: "hint" }, "No master register yet. Add a pupil or press Create files and it will appear here."));
 }
 function classGroupCard(g, i) {
@@ -2162,7 +2162,7 @@ function tabFiles() {
   const missingReg = sv.classes.filter((c) => !c.register).length;
   const out = [];
   out.push(pageHead("My files", "Your workbooks, class registers and PDFs, stored on this computer. Files for the current term are listed first.", [
-    h("a", { class: "btn", id: "files-download-all", href: "/api/download/all", download: "", title: (sv.names && sv.names.zip) || "Download every current file as a ZIP" }, icon("download"), "Download all (ZIP)"),
+    h("a", { class: "btn", id: "files-download-all", href: "api/download/all", download: "", title: (sv.names && sv.names.zip) || "Download every current file as a ZIP" }, icon("download"), "Download all (ZIP)"),
   ]));
   if (missingWb || missingReg) {
     const bits = [];
@@ -2225,7 +2225,7 @@ async function ensurePrintPupils() {
   S.print.pupilsKey = key; S.print.pupils = null; S.print.loading = true; S.print.err = null;
   drawPrintPupils();
   try {
-    const r = await api("/api/pupils?limit=500");
+    const r = await api("api/pupils?limit=500");
     if (S.print.pupilsKey !== key || S.tab !== "print") return;
     S.print.pupils = arr(r && r.pupils).map(normPupil).filter((s) => s && s.class === arm.class && s.arm === arm.arm);
     S.print.loading = false;
@@ -2245,7 +2245,7 @@ async function makePdf() {
   S.print.busy = true; S.print.msg = null;
   render();
   try {
-    const r = await post("/api/pdf", { workbook: S.print.wb, pupil_id: S.print.pupil || null });
+    const r = await post("api/pdf", { workbook: S.print.wb, pupil_id: S.print.pupil || null });
     S.print.busy = false;
     S.print.msg = { kind: "ok", text: "Your PDF is ready.", path: r && r.path, name: r && r.name };
     try { await refresh(); } catch (e2) { /* the PDF exists; the list catches up on refresh */ }
@@ -2510,7 +2510,7 @@ async function runSearch() {
   let pupils = [];
   if (S.server) {
     try {
-      const r = await api("/api/pupils?q=" + encodeURIComponent(q) + "&limit=6");
+      const r = await api("api/pupils?q=" + encodeURIComponent(q) + "&limit=6");
       pupils = arr(r && r.pupils).map(normPupil).filter(Boolean).slice(0, 6);
     } catch (e) { pupils = []; }
   }

@@ -79,7 +79,9 @@ src/magetech_report/web/__init__.py
 src/magetech_report/web/app.py
 src/magetech_report/web/auth.py
 src/magetech_report/web/cloud.py
+src/magetech_report/web/portal.py
 src/magetech_report/web/static/index.html
+src/magetech_report/web/static/landing.html
 src/magetech_report/web/static/login.html
 requirements.txt
 start_mac_linux.sh
@@ -90,6 +92,7 @@ tests/httpx_free_client.py
 tests/test_auth.py
 tests/test_cloud.py
 tests/test_core.py
+tests/test_portal.py
 tests/test_regressions.py
 tests/test_v12.py
 tests/test_web.py

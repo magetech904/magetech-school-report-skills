@@ -70,30 +70,34 @@ setup and pupils. That suits one school; for several schools, run one copy per s
 later get a domain, use a named Cloudflare tunnel or a small server and set
 `MAGETECH_ALLOWED_HOSTS=yourdomain.com`.
 
-### Host it on Vercel (free `*.vercel.app` address, always on)
+### Host it on Vercel (free `*.vercel.app` address, always on, many schools)
 The tunnel above stops when your PC is off. To keep the app online all the time, run it on
-**Vercel** instead: the app is served by Vercel, and the workspace (setup, logo, pupils, Excel/Word
-files, PDFs and the password file) is kept in a **private Vercel Blob store**. You get a stable
-free address like `https://your-project.vercel.app`; no server to rent and no domain to buy.
-You need a free Vercel account. Vercel does not sell domains; a `*.vercel.app` address is free,
-and you can add your own domain later.
+**Vercel**: the app is served by Vercel and every school's workspace is kept in a **private Vercel
+Blob store**. You get a landing page at `https://your-project.vercel.app` where a school clicks
+**Set up your school** (school name, school code, email, password) and gets its own address
+`https://your-project.vercel.app/s/<school-code>/`, its own password and its own data. New
+schools start blank and go through the setup wizard; schools cannot see or change each other's
+data. A school that already exists opens it from **Open your school** with its code. An older
+single-school deployment is moved to `/s/<code>/` automatically on first use (Fahad Memorial ->
+`/s/fahad-memorial/`), keeping its setup, files and old password.
 
-Full step-by-step guide: [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md). Short version, in the repo
-folder:
+You need a free Vercel account. Vercel does not sell domains; a `*.vercel.app` address is free,
+and you can add your own domain later. Full guide: [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+Short version, in the repo folder:
 
 ```bash
 npx vercel login
 npx vercel link                                  # create a new project
 npx vercel blob create-store magetech-files --access private --yes
-npx vercel env add MAGETECH_WEB_PASSWORD production   # the shared password (8+ chars)
 npx vercel --prod
 ```
 
-Open the printed `https://<project>.vercel.app` address and sign in with that password. On Vercel
-the first-run password screen is disabled (only localhost may create the first password), so the
-password comes from `MAGETECH_WEB_PASSWORD`. PDF printing needs LibreOffice and is not available
-on Vercel; Excel/Word files and ZIP downloads work. One shared password still means one shared
-school workspace per deployment.
+Open the printed `https://<project>.vercel.app` address: new schools use **Set up your school**,
+existing schools use **Open your school** (school code + their own password). No
+`MAGETECH_WEB_PASSWORD` is needed for the multi-school portal — each school chooses its password
+at signup. PDF printing needs LibreOffice and is not available on Vercel; Excel/Word files and ZIP
+downloads work. The **local PC app stays single-school** (your own workspace on your PC); the
+hosted portal is the multi-school one.
 
 ## Quick start (command line)
 ```bash
@@ -161,7 +165,8 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | File names with school, class/arm, session and term; 1.1.x files renamed in place | Done, tested |
 | Download all (ZIP) | Done, tested |
 | Shared access password (one password) + free Cloudflare Tunnel startup scripts | Done: password gate covered by auth tests; the tunnel itself is started on the user's computer (Cloudflare's free quick tunnel, link changes each restart) |
-| Vercel hosting (free `*.vercel.app`, always on) with private Vercel Blob storage | Done: host adapter covered by cloud tests with a fake Blob store (fresh-instance persistence, deletions, failure messages). Real Vercel deployment still to be run by the owner (needs their Vercel account) |
+| Vercel hosting (free `*.vercel.app`, always on) with private Vercel Blob storage | Done: single-school cloud mode covered by cloud tests; first live deployment run by the owner |
+| Multi-school portal (v2.0): landing page, self-signup, one private workspace and password per school at `/s/<code>/`, legacy single-school moved automatically | Done: 7 portal tests with a fake private Blob store; local PC app remains single-school |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -204,9 +209,13 @@ v1.2 scope.
   tunnel window are open on this computer; start `start_windows_tunnel.bat` again and share the new
   link. It changes on every restart — for a stable address you need a domain you own, or host on
   Vercel as described above.
-- **Vercel says the password is not set, or "cloud workspace could not be read".** Add the
-  `MAGETECH_WEB_PASSWORD` environment variable and connect a **private** Blob store to the Vercel
-  project, then redeploy. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+- **The hosted page says "School not found" or "could not be read".** Check the school code in
+  the link (`/s/<code>/`); the "Open your school" box on the landing page checks the code. If the
+  whole page says the school list or cloud workspace could not be read, connect a **private** Blob
+  store to the Vercel project and redeploy. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+- **A school forgot its password.** There is no self-service reset yet; the owner can reset it
+  on the computer with `magetech-report password` for the local app only. Hosted password reset is
+  on the roadmap; until then keep the school's password safe when signing up.
 
 ## Design rules
 1. School details come only from the config. Nothing school-specific is hardcoded in the code.

@@ -57,3 +57,16 @@ owner's PC; free `*.vercel.app` address; password from `MAGETECH_WEB_PASSWORD`; 
 around each request; 5 cloud tests with a fake Blob store; deploy guide in `DEPLOY_VERCEL.md`.
 Next: run the first real Vercel deployment with the owner's account and fix anything the live
 Blob SDK/build shows; multi-school workspaces; custom domain; one PDF per pupil for a whole class.
+
+## 2.0.0
+Done: multi-school portal on Vercel — landing page with self-signup ("Set up your school": name,
+school code, email, password) and "Open my school"; each school at `/s/<code>/` with its own
+password and its own private workspace under `schools/<code>/` in the private Blob store; new
+schools start blank and use the existing setup wizard; separate cookies, password hashes and
+storage prefixes (schools cannot open each other's data); registry of schools (no passwords in
+it); legacy single-school `workspace/` moved automatically to `schools/<code>/` keeping files and
+password (Fahad Memorial -> `/s/fahad-memorial/`); signup validation, unique codes, rate limit and
+school cap; 7 portal tests (94 total). Local PC app remains single-school.
+Next: run the live multi-school deploy and test signup on Vercel; email verification/recovery for
+school passwords; owner/admin view to manage schools; custom domain; one PDF per pupil for a whole
+class.

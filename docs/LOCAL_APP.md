@@ -137,7 +137,9 @@ with the people who need it.
 - **Cloudflare Pages/Workers cannot run this app** (static/JS only, no Python packages or
   persistent files). For **always-on hosting with a free stable `*.vercel.app` address**, use
   Vercel with a private Vercel Blob store — the app keeps its files there instead of on this
-  computer. Full steps: [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md).
+  computer, and the hosted version is **multi-school** (a landing page, self-signup, and one
+  private workspace + password per school at `/s/<code>/`). The local PC app described in this
+  file stays single-school. Full steps: [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md).
 - The tunnel connects from this computer to Cloudflare; the app itself still listens only on
   `127.0.0.1`, so nothing on your network is exposed directly.
 

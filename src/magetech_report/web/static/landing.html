@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magetech School Reports — Your school's reports, ready to go</title>
+<style>
+:root{--ink:#141b26;--muted:#667085;--line:#e2e7ef;--bg:#f3f5fa;--card:#fff;--p:#2f3fb0;--pd:#232f87;--soft:#eef0fb;--bad:#b3261e;--badbg:#fdeceb;--ok:#12805c;--okbg:#e6f5ee;--gold:#b46c3c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(1100px 520px at 8% -10%,#e7e9fb 0%,rgba(231,233,251,0) 60%),radial-gradient(900px 480px at 100% 0%,#f6e9df 0%,rgba(246,233,223,0) 55%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 22px 40px}
+.top{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px}
+.mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(140deg,var(--p),#5b48c9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.4px;box-shadow:0 6px 18px rgba(47,63,176,.28)}
+.top small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.hero{padding:46px 0 26px;max-width:780px}
+.pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--p)}
+.hero h1{font-size:clamp(29px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:16px 0 12px}
+.hero h1 em{font-style:normal;color:var(--p)}
+.hero p{color:#475063;font-size:17px;max-width:660px;margin:0}
+.grid{display:grid;grid-template-columns:1.25fr .85fr;gap:20px;align-items:start}
+@media (max-width:840px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 12px 36px rgba(20,30,48,.07)}
+.card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+.card .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+label{display:block;font-weight:600;font-size:13.5px;margin:13px 0 6px}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #c5ccd6;border-radius:10px;font:inherit;background:#fff}
+input:focus{outline:3px solid #aab4f0;outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+.hint{color:var(--muted);font-size:12.5px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--pd)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.wide{width:100%;margin-top:20px}
+.btn.ghost{background:#fff;color:var(--p);border:1px solid #cfd5ee}
+.btn.ghost:hover{background:var(--soft)}
+.msg{padding:11px 13px;border-radius:10px;font-size:14px;margin:0 0 14px;background:var(--soft);color:var(--pd)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.hide{display:none!important}
+.codebox{display:flex;align-items:center;gap:8px;background:#f7f8fc;border:1px dashed #c9cfe6;border-radius:10px;padding:9px 11px;font-size:13px;color:#475063;word-break:break-all}
+.codebox b{color:var(--ink)}
+.school{font-size:13px;color:var(--muted);margin:0 0 16px}
+ul.checks{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px;font-size:13.5px;color:#475063}
+ul.checks li{display:flex;gap:8px;align-items:flex-start}
+ul.checks li:before{content:"✓";color:var(--ok);font-weight:700}
+.foot{color:var(--muted);font-size:12.5px;margin-top:26px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.success{margin-top:16px;padding:14px;border-radius:12px;background:var(--okbg);color:#0d5c43;font-size:14px}
+.success a{color:#0d5c43;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="mark" aria-hidden="true">M</div>
+    <div>Magetech School Reports<small>Report cards, class registers, broadsheets and pupil lists — one school workspace each</small></div>
+  </div>
+
+  <section class="hero">
+    <span class="pill">Built for schools</span>
+    <h1>Your school's report cards, <em>ready for your own colours and crest</em>.</h1>
+    <p>Set up your school in a few plain steps. Add pupils, upload your logo, pick your colours, and download report sheets, broadsheets and class registers with your school's name on them. Every school gets its own private workspace and its own password.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Set up your school</h2>
+      <p class="lead">Create your own workspace. It takes about a minute, then the setup wizard opens.</p>
+      <div class="msg hide" id="msg" role="alert"></div>
+      <form id="signup" autocomplete="off">
+        <label for="name">School name</label>
+        <input type="text" id="name" name="name" maxlength="120" placeholder="e.g. Green Valley Academy" required>
+
+        <label for="code">Your school code (this becomes your link)</label>
+        <input type="text" id="code" name="code" maxlength="40" placeholder="green-valley" required>
+        <div class="hint">Lower-case letters, numbers and dashes. Share this link with your staff.</div>
+        <div class="codebox" style="margin-top:8px">Your link: <b id="linkPreview">…/s/your-school/</b></div>
+
+        <div class="row2">
+          <div>
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" maxlength="160" placeholder="you@school.com" required>
+          </div>
+          <div>
+            <label for="password">Choose a password</label>
+            <input type="password" id="password" name="password" maxlength="200" placeholder="At least 8 characters" required>
+          </div>
+        </div>
+        <label for="confirm">Repeat the password</label>
+        <input type="password" id="confirm" name="confirm" maxlength="200" required>
+        <button class="btn wide" id="go" type="submit">Create my school workspace</button>
+      </form>
+      <div class="success hide" id="done">
+        Your workspace is ready. <a id="doneLink" href="#">Open my school</a> — save this link.
+      </div>
+    </section>
+
+    <aside>
+      <section class="card">
+        <h2>Already set up?</h2>
+        <p class="lead">Enter your school code to open your workspace.</p>
+        <div class="msg hide" id="openMsg" role="alert"></div>
+        <label for="openCode">School code</label>
+        <input type="text" id="openCode" maxlength="60" placeholder="e.g. green-valley">
+        <button class="btn wide" id="openBtn" type="button">Open my school</button>
+      </section>
+      <section class="card" style="margin-top:20px">
+        <h2>What you get</h2>
+        <ul class="checks">
+          <li>Report cards and broadsheets named with your school, class, session and term</li>
+          <li>A Word class register for every class, with an arm section and signature lines</li>
+          <li>An Excel pupil-list template you can upload, and a master register</li>
+          <li>Your school's colours and crest across the page and the files</li>
+          <li>Private workspace: only people with your school's password can open it</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <span>Magetech School Reports</span>
+    <span>Your files stay in your school's own workspace.</span>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let codeTouched = false;
+let busy = false;
+
+function say(el, kind, text) {
+  const box = $(el);
+  box.className = "msg" + (kind ? " " + kind : "");
+  box.textContent = text || "";
+  if (!text) box.classList.add("hide");
+}
+
+function slugify(text) {
+  const head = String(text || "").split(",")[0];
+  const words = head.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return words.join("-").slice(0, 40).replace(/-+$/g, "");
+}
+
+function refreshPreview() {
+  const code = $("code").value.trim().toLowerCase();
+  $("linkPreview").textContent = location.origin + "/s/" + (code || "your-school") + "/";
+}
+
+$("name").addEventListener("input", () => {
+  if (!codeTouched) {
+    $("code").value = slugify($("name").value);
+    refreshPreview();
+  }
+});
+$("code").addEventListener("input", () => {
+  codeTouched = true;
+  const v = $("code").value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/--+/g, "-");
+  if (v !== $("code").value) $("code").value = v;
+  refreshPreview();
+});
+refreshPreview();
+
+$("signup").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (busy) return;
+  const name = $("name").value.trim();
+  const code = $("code").value.trim().toLowerCase();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const confirm = $("confirm").value;
+  if (name.length < 2) { say("msg", "bad", "Please enter your school's name."); $("name").focus(); return; }
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(code)) { say("msg", "bad", "The school code should be 3–40 lower-case letters, numbers or dashes, and start and end with a letter or number."); $("code").focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("msg", "bad", "Please enter a valid email address."); $("email").focus(); return; }
+  if (password.length < 8) { say("msg", "bad", "Use at least 8 characters for your password."); $("password").focus(); return; }
+  if (password !== confirm) { say("msg", "bad", "The two passwords do not match."); $("confirm").focus(); return; }
+  say("msg", "", "");
+  busy = true;
+  $("go").disabled = true;
+  $("go").textContent = "Creating your school workspace…";
+  try {
+    const r = await fetch("api/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, code, email, password, confirm }),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) { data = null; }
+    if (!r.ok) {
+      const detail = (data && typeof data.detail === "string" && data.detail) || "That did not work. Please try again.";
+      say("msg", "bad", detail);
+      busy = false;
+      $("go").disabled = false;
+      $("go").textContent = "Create my school workspace";
+      return;
+    }
+    const url = (data && data.url) || ("/s/" + code + "/");
+    $("done").classList.remove("hide");
+    $("doneLink").href = url;
+    say("msg", "ok", "Your school workspace is ready. Opening it now…");
+    setTimeout(() => { location.href = url; }, 900);
+  } catch (e) {
+    say("msg", "bad", "Could not reach the app. Check your internet connection and try again.");
+    busy = false;
+    $("go").disabled = false;
+    $("go").textContent = "Create my school workspace";
+  }
+});
+
+$("openBtn").addEventListener("click", async () => {
+  let code = $("openCode").value.trim().toLowerCase();
+  const marker = code.indexOf("/s/");
+  if (marker >= 0) code = code.slice(marker + 3);
+  code = code.replace(/^\/+|\/+$/g, "");
+  if (!code) { say("openMsg", "bad", "Enter your school code."); $("openCode").focus(); return; }
+  say("openMsg", "", "");
+  $("openBtn").disabled = true;
+  $("openBtn").textContent = "Checking…";
+  try {
+    const r = await fetch("api/schools/" + encodeURIComponent(code), { cache: "no-store" });
+    if (!r.ok) {
+      say("openMsg", "bad", "No school found with that code. Check the spelling, or set up your school.");
+      $("openBtn").disabled = false;
+      $("openBtn").textContent = "Open my school";
+      return;
+    }
+    const info = await r.json();
+    location.href = "/s/" + encodeURIComponent(info.slug || code) + "/";
+  } catch (e) {
+    say("openMsg", "bad", "Could not reach the app. Check your internet connection and try again.");
+    $("openBtn").disabled = false;
+    $("openBtn").textContent = "Open my school";
+  }
+});
+$("openCode").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("openBtn").click(); } });
+</script>
+</body>
+</html>

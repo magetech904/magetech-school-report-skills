@@ -42,7 +42,7 @@ input[type=password]:focus{outline:3px solid #aab4f0;outline-offset:1px}
     <button class="btn" id="go" type="submit">Continue</button>
     <p class="hint" id="hint"></p>
   </form>
-  <div class="foot">Your files stay on the computer running this app. Nothing is sent anywhere else.</div>
+  <div class="foot">Your files stay in your school's own private workspace.</div>
 </main>
 <script>
 "use strict";
@@ -60,7 +60,7 @@ function busy(on) {
 const state = { configured: false, authenticated: false, canCreate: false };
 async function boot() {
   try {
-    const r = await fetch("/api/auth/status", { cache: "no-store" });
+    const r = await fetch("api/auth/status", { cache: "no-store" });
     const s = await r.json();
     state.configured = !!s.configured;
     state.authenticated = !!s.authenticated;
@@ -69,7 +69,7 @@ async function boot() {
     say("bad", "Could not reach the app. Is it still running? Refresh this page to try again.");
     return;
   }
-  if (state.authenticated) { location.replace("/"); return; }
+  if (state.authenticated) { location.replace("./"); return; }
   $("form").classList.remove("hide");
   if (!state.configured) {
     if (state.canCreate) {
@@ -106,7 +106,7 @@ $("form").addEventListener("submit", async (ev) => {
   say("", "");
   busy(true);
   try {
-    const r = await fetch("/api/login", {
+    const r = await fetch("api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -121,7 +121,7 @@ $("form").addEventListener("submit", async (ev) => {
       return;
     }
     say("ok", "Opening the school reports…");
-    location.replace("/");
+    location.replace("./");
   } catch (e) {
     say("bad", "Could not reach the app. Is it still running? Try again.");
     busy(false);

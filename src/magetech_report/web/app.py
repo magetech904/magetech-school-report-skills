@@ -170,9 +170,10 @@ class PasswordGate(BaseHTTPMiddleware):
 
     PUBLIC = {"/login", "/api/auth/status", "/api/login", "/api/logout"}
 
-    def __init__(self, app, store):
+    def __init__(self, app, store, base_path=""):
         super().__init__(app)
         self.store = store
+        self.base_path = base_path.rstrip("/")
 
     async def dispatch(self, request, call_next):
         path = request.url.path
@@ -180,7 +181,7 @@ class PasswordGate(BaseHTTPMiddleware):
             if path.startswith("/api/"):
                 response = JSONResponse({"detail": "Please enter the access password first."}, status_code=401)
             else:
-                response = RedirectResponse("/login", status_code=307)
+                response = RedirectResponse(self.base_path + "/login", status_code=307)
         else:
             response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -189,8 +190,17 @@ class PasswordGate(BaseHTTPMiddleware):
         return response
 
 
-def create_app(workspace, auth=True) -> FastAPI:
+def create_app(workspace, auth=True, base_path="", env_password=True) -> FastAPI:
+    """Build the report workspace app.
+
+    ``base_path`` is the URL prefix the app is mounted under (for example ``/s/fahad-memorial``
+    in the multi-school portal); the cookie is scoped to it and the login redirect includes it.
+    ``env_password`` applies MAGETECH_WEB_PASSWORD on start-up (single-school/local hosting); the
+    multi-school portal passes False because each school has its own password.
+    """
     ws = Path(workspace).resolve()
+    base_path = (base_path or "").rstrip("/")
+    cookie_path = base_path or "/"
     (ws / "assets").mkdir(parents=True, exist_ok=True)
     (ws / "output").mkdir(exist_ok=True)
     (ws / "pdf").mkdir(exist_ok=True)
@@ -198,17 +208,18 @@ def create_app(workspace, auth=True) -> FastAPI:
 
     app = FastAPI(title="Magetech School Reports (local)", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
-    # ---- access password (one shared password) ----
+    # ---- access password (one shared password per workspace) ----
     auth_enabled = bool(auth) and os.environ.get("MAGETECH_AUTH", "").strip().lower() not in ("off", "0", "false", "no")
     store = auth_mod.AuthStore(ws / ".web-auth.json")
-    env_password = os.environ.get("MAGETECH_WEB_PASSWORD", "")
     if env_password:
-        try:
-            store.ensure_password(env_password)
-        except ValueError as exc:
-            log.warning("MAGETECH_WEB_PASSWORD ignored: %s", exc)
+        env_password = os.environ.get("MAGETECH_WEB_PASSWORD", "")
+        if env_password:
+            try:
+                store.ensure_password(env_password)
+            except ValueError as exc:
+                log.warning("MAGETECH_WEB_PASSWORD ignored: %s", exc)
     if auth_enabled:
-        app.add_middleware(PasswordGate, store=store)
+        app.add_middleware(PasswordGate, store=store, base_path=base_path)
     # host allow-list: localhost, Cloudflare quick-tunnel hosts and Vercel deployment domains,
     # plus MAGETECH_ALLOWED_HOSTS (for example your own domain on Vercel or a Cloudflare tunnel)
     allowed_hosts = ["127.0.0.1", "localhost", "testserver", "*.trycloudflare.com", "*.vercel.app"]
@@ -860,13 +871,13 @@ def create_app(workspace, auth=True) -> FastAPI:
                   or (request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"))
         response = JSONResponse({"ok": True})
         response.set_cookie(auth_mod.COOKIE, store.make_cookie(), max_age=auth_mod.SESSION_SECONDS,
-                            httponly=True, samesite="lax", secure=secure, path="/")
+                            httponly=True, samesite="lax", secure=secure, path=cookie_path)
         return response
 
     @app.post("/api/logout")
     def logout():
         response = JSONResponse({"ok": True})
-        response.delete_cookie(auth_mod.COOKIE, path="/")
+        response.delete_cookie(auth_mod.COOKIE, path=cookie_path)
         return response
 
     # ---------- page ----------

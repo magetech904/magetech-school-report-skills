@@ -92,7 +92,9 @@ Alternative: push the repository to GitHub and import it in the Vercel dashboard
   `registry.json` in the same private store (name, email, code, created date — no passwords).
 - **How sync works:** around every request the app copies that school's folder from Blob to a
   temporary local folder, runs the normal report engine, uploads only changed files and removes
-  deleted ones, then sends the response. Unchanged reads do not re-upload.
+  deleted ones, then sends the response. Unchanged reads do not re-upload. Reads bypass Vercel
+  Blob's cache (`?cache=0` on the private delivery URL), so a just-written file, the school list
+  or a new password is visible on every instance immediately rather than after up to 60 seconds.
 - **New schools start blank** (no school setup): the normal setup wizard opens, then they add
   pupils and create their files.
 - **Signup rules:** school code 3–40 lower-case letters/numbers/dashes (suggested from the school
@@ -158,6 +160,13 @@ School, Bachirawa Kano** becomes **`fahad-memorial`**, so its new address is
   `workspace/` migration keeping the old password, signup validation/duplicate codes, relative UI
   API paths, host filter, and the single-school cloud sync/failure paths — all with a fake private
   Blob store.
-- Not tested here: a real signup against Vercel's live Blob SDK (a Vercel account/CLI login is
-  needed; the first deployment was run by the owner after the release). If Vercel's deploy log or
-  the first signup shows an error, copy the message and it can be fixed quickly.
+- Verified on the live Vercel deployment (owner's account, project `magetech-school-report-skills`,
+  private store `magetech-files`): the landing page, the automatic move of the old single-school
+  `workspace/` folder to `/s/fahad-memorial/` with its old password, Fahad login and files, a real
+  self-signup of a temporary school (blank state, setup saved, class files built, wrong password
+  refused, and its cookie/password refused on Fahad), and isolation between the two schools. The
+  temporary school was removed afterwards. The live signup also exposed the Blob read-cache delay
+  fixed in 2.0.1.
+- Still untested on a live deployment: PDF printing (LibreOffice is not available on Vercel), a
+  custom domain, and heavy concurrent use. A school's password reset and email verification do
+  not exist yet.

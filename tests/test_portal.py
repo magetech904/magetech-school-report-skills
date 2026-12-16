@@ -3,6 +3,7 @@
 A fake in-memory Blob store stands in for Vercel Blob. Each portal instance gets a fresh local
 temporary folder (like a new serverless instance), while the Blob store is shared.
 """
+import asyncio
 import json
 import os
 import tempfile
@@ -13,6 +14,7 @@ from unittest import mock
 
 from httpx_free_client import TestClient
 from magetech_report.web.auth import AuthStore
+from magetech_report.web.cloud import delivery_store_id, fresh_get
 from magetech_report.web.portal import create_portal_app
 
 BASE = "https://magetech-schools.vercel.app"
@@ -302,6 +304,41 @@ class SignupRules(PortalBase):
         self.assertEqual(evil.get("/").status_code, 400)
         self.assertEqual(c.get("/s/no-such-school/api/state").status_code, 404)
         self.assertEqual(c.get("/s/no-such-school/").status_code, 404)
+
+
+class FreshReads(unittest.TestCase):
+    """Vercel Blob caches reads for up to 60 s after an overwrite; the sync must bypass it."""
+
+    def test_reads_use_the_cache_zero_delivery_url(self):
+        import asyncio
+        calls = []
+
+        class RecordingBlob:
+            async def get_blob(self, url_or_pathname, access=None, **kw):
+                calls.append((url_or_pathname, access))
+                return SimpleNamespace(body=b"fresh")
+
+        with mock.patch.dict(os.environ, {"BLOB_STORE_ID": "store_ABC123", "BLOB_READ_WRITE_TOKEN": ""}, clear=False):
+            self.assertEqual(delivery_store_id(), "ABC123")
+            result = asyncio.run(fresh_get(RecordingBlob(), "schools/my school/output/a b.xlsx", "private"))
+            self.assertEqual(result.body, b"fresh")
+        self.assertEqual(calls[-1][0], "https://abc123.private.blob.vercel-storage.com/schools/my%20school/output/a%20b.xlsx?cache=0")
+        self.assertEqual(calls[-1][1], "private")
+
+    def test_store_id_can_come_from_the_read_write_token(self):
+        with mock.patch.dict(os.environ, {"BLOB_STORE_ID": "", "BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_Store9_abc_secret"}, clear=False):
+            self.assertEqual(delivery_store_id(), "Store9")
+
+    def test_missing_blob_in_a_fresh_read_is_treated_as_absent(self):
+        class MissingBlob:
+            async def get_blob(self, url_or_pathname, access=None, **kw):
+                err = FileNotFoundError("The requested blob does not exist")
+                err.status_code = 404
+                raise err
+
+        from magetech_report.web.portal import _read_optional
+        with mock.patch.dict(os.environ, {"BLOB_STORE_ID": "store_ABC123"}, clear=False):
+            self.assertIsNone(asyncio.run(_read_optional(MissingBlob(), "registry.json", "private")))
 
 
 if __name__ == "__main__":

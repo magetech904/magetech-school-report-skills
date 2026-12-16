@@ -37,7 +37,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from .. import __version__
 from . import auth as auth_mod
 from .app import create_app
-from .cloud import BlobWorkspaceMiddleware
+from .cloud import BlobWorkspaceMiddleware, fresh_get
 
 log = logging.getLogger("magetech_report.portal")
 
@@ -99,7 +99,7 @@ def unique_slug(base, taken):
 
 
 def _is_missing(exc):
-    if isinstance(exc, KeyError):
+    if isinstance(exc, KeyError) or getattr(exc, "status_code", None) == 404:
         return True
     name = type(exc).__name__.lower()
     text = str(exc).lower()
@@ -108,7 +108,9 @@ def _is_missing(exc):
 
 async def _read_optional(blob, pathname, access):
     try:
-        result = await blob.get_blob(pathname, access=access)
+        # fresh_get reads from origin (cache bypass), so a just-written registry or password
+        # file is visible immediately on every instance.
+        result = await fresh_get(blob, pathname, access)
     except Exception as exc:  # noqa: BLE001 - the SDK has its own not-found error type
         if _is_missing(exc):
             return None

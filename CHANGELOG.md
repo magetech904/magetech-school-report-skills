@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.1
+- **Fresh cloud reads (cache bypass).** Vercel Blob caches files, and an overwritten or newly
+  written file can be served stale from the cache for up to 60 seconds. That showed up in the
+  first live signup: the new school existed, but `/api/schools/<code>` and its state returned 404
+  for a moment on another instance. Reads now use a private delivery URL with `?cache=0`
+  (`cloud.fresh_get`), the same bypass the Vercel JS SDK uses for `useCache: false` (the Python
+  SDK has no such option, but accepts delivery URLs and keeps the query string). The store id is
+  read from `BLOB_STORE_ID` or the read-write token. If no store id is available, the plain
+  read is used. This makes the registry, the school lookup, the password file and every synced
+  workspace file immediately visible on every instance.
+- Tests: 3 new checks for the cache-bypass URL, store-id derivation and not-found handling
+  (10 portal tests, 97 total).
+
 ## 2.0.0
 - **Multi-school portal (hosted Vercel app).** The home page is now a landing page with
   **Set up your school** (self-signup: school name, school code, email, password) and

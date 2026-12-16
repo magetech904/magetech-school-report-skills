@@ -10,9 +10,12 @@ temporary copy -> push only the files that changed (and delete the ones removed)
 response. The password gate, file naming and report engine are untouched.
 
 Limitations: two requests handled by different serverless instances at the same instant can
-overwrite each other's changes (use one school per deployment; the app shows busy states so
-people normally wait). The Vercel Blob Python SDK needs the ``vercel`` package (listed in
-``requirements.txt``) and a private store connected to the project.
+overwrite each other's changes (the app shows busy states so people normally wait). The Vercel
+Blob Python SDK needs the ``vercel`` package (listed in ``requirements.txt``) and a private store
+connected to the project.
+
+Reads always go to origin storage with a ``?cache=0`` delivery URL (see ``fresh_get``): Vercel
+Blob caches files, and an overwritten file can stay stale for up to 60 seconds otherwise.
 """
 import asyncio
 import hashlib
@@ -22,6 +25,7 @@ import shutil
 import tempfile
 import weakref
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -49,6 +53,32 @@ _locks = weakref.WeakKeyDictionary()
 
 def _content_type(rel):
     return _EXT_TYPES.get(Path(rel).suffix.lower(), "application/octet-stream")
+
+
+def delivery_store_id():
+    """The Blob store id used in private delivery URLs (a leading ``store_`` is stripped)."""
+    raw = (os.environ.get("BLOB_STORE_ID") or "").strip()
+    if not raw:
+        token = (os.environ.get("BLOB_READ_WRITE_TOKEN") or os.environ.get("VERCEL_BLOB_READ_WRITE_TOKEN") or "").strip()
+        if token.startswith("vercel_blob_rw_"):
+            raw = token[len("vercel_blob_rw_"):].partition("_")[0]
+    return raw.removeprefix("store_").strip()
+
+
+async def fresh_get(blob, pathname, access=ACCESS, store_id=None):
+    """Read a blob straight from origin storage, never a stale CDN copy.
+
+    Vercel Blob caches reads; after an overwrite a read can return the old file for up to 60
+    seconds. The JS SDK bypasses that with ``useCache: false``, which appends ``?cache=0`` to the
+    private delivery URL. The Python SDK has no such option, but it accepts a delivery URL and
+    keeps the query string, so the same URL is built here. If the store id is not known, fall back
+    to the plain pathname read.
+    """
+    store = (store_id if store_id is not None else delivery_store_id()).strip().removeprefix("store_")
+    if store:
+        url = "https://%s.%s.blob.vercel-storage.com/%s?cache=0" % (store.lower(), access, quote(pathname, safe="/"))
+        return await blob.get_blob(url, access=access)
+    return await blob.get_blob(pathname, access=access)
 
 
 def _hash_file(path):
@@ -106,7 +136,7 @@ class BlobWorkspaceMiddleware(BaseHTTPMiddleware):
                 continue
             dest = ws / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
-            result = await self.blob.get_blob(name, access=self.access)
+            result = await fresh_get(self.blob, name, self.access)
             dest.write_bytes(result.body)
 
         for d in ("assets", "output", "pdf"):

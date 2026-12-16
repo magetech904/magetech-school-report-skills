@@ -67,6 +67,6 @@ storage prefixes (schools cannot open each other's data); registry of schools (n
 it); legacy single-school `workspace/` moved automatically to `schools/<code>/` keeping files and
 password (Fahad Memorial -> `/s/fahad-memorial/`); signup validation, unique codes, rate limit and
 school cap; 7 portal tests (94 total). Local PC app remains single-school.
-Next: run the live multi-school deploy and test signup on Vercel; email verification/recovery for
-school passwords; owner/admin view to manage schools; custom domain; one PDF per pupil for a whole
-class.
+Next: email verification/recovery for school passwords; owner/admin view to manage schools; custom
+domain; one PDF per pupil for a whole class. (Live multi-school deploy, Fahad migration and a real
+signup were verified on Vercel; a cache-bypass fix followed in 2.0.1.)

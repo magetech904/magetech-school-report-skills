@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.1
+- **Fix the Vercel deployment.** Vercel installs the project's *base* dependencies from
+  `pyproject.toml` (the `web`/`host` extras are not installed there), so the first deployment
+  failed at start-up with 500 because FastAPI, `python-multipart` and the `vercel` Blob SDK were
+  missing. `fastapi`, `python-multipart` and `vercel` are now main dependencies; `web` keeps
+  `uvicorn` only. `pip install -e .` locally now brings the web API too; `pip install -e ".[web]"`
+  still works as before.
+- Vercel deploy notes: the CLI links the repo and adds `.env*` and `.vercel` to `.gitignore`
+  (now in the project's `.gitignore` too).
+
 ## 1.4.0
 - **Vercel hosting with private Vercel Blob storage.** New root `app.py` entry point and
   `vercel.json`; `requirements.txt` for the Vercel Python runtime; `web/cloud.py` mirrors the whole

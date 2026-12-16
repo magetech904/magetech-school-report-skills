@@ -49,3 +49,11 @@ through a Cloudflare quick tunnel (`start_windows_tunnel.bat`, `start_mac_linux_
 separate build.
 Next: multi-school hosting (one workspace per school), stable custom domain via a named tunnel or
 small server, one PDF per pupil for a whole class, MCP live-client test, Excel verification.
+
+## 1.4.0
+Done: Vercel hosting (`app.py`, `vercel.json`, `requirements.txt`, `web/cloud.py`) with the
+workspace in a private Vercel Blob store, so the app is always on and files persist without the
+owner's PC; free `*.vercel.app` address; password from `MAGETECH_WEB_PASSWORD`; cloud pull/push
+around each request; 5 cloud tests with a fake Blob store; deploy guide in `DEPLOY_VERCEL.md`.
+Next: run the first real Vercel deployment with the owner's account and fix anything the live
+Blob SDK/build shows; multi-school workspaces; custom domain; one PDF per pupil for a whole class.

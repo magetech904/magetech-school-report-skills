@@ -209,8 +209,9 @@ def create_app(workspace, auth=True) -> FastAPI:
             log.warning("MAGETECH_WEB_PASSWORD ignored: %s", exc)
     if auth_enabled:
         app.add_middleware(PasswordGate, store=store)
-    # host allow-list: localhost plus Cloudflare quick-tunnel hosts, plus MAGETECH_ALLOWED_HOSTS
-    allowed_hosts = ["127.0.0.1", "localhost", "testserver", "*.trycloudflare.com"]
+    # host allow-list: localhost, Cloudflare quick-tunnel hosts and Vercel deployment domains,
+    # plus MAGETECH_ALLOWED_HOSTS (for example your own domain on Vercel or a Cloudflare tunnel)
+    allowed_hosts = ["127.0.0.1", "localhost", "testserver", "*.trycloudflare.com", "*.vercel.app"]
     for extra_host in re.split(r"[,\s]+", os.environ.get("MAGETECH_ALLOWED_HOSTS", "")):
         if extra_host and extra_host not in allowed_hosts:
             allowed_hosts.append(extra_host)

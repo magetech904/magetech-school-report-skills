@@ -28,10 +28,19 @@ class AuthStore:
 
     def __init__(self, path):
         self.path = Path(path)
+        self._stamp = None
         self._data = self._read()
+
+    def _file_stamp(self):
+        try:
+            stat = self.path.stat()
+            return (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return None
 
     def _read(self):
         try:
+            self._stamp = self._file_stamp()
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data, dict) and data.get("hash") and data.get("salt") and data.get("secret"):
                 return data
@@ -39,11 +48,18 @@ class AuthStore:
             pass
         return {}
 
+    def _refresh(self):
+        """Reload the file when another instance (or the cloud sync) replaced it."""
+        present = self._file_stamp()
+        if present is not None and present != self._stamp:
+            self._data = self._read()
+
     def _write(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.path.with_name(self.path.name + ".tmp")
         temporary.write_text(json.dumps(self._data), encoding="utf-8")
         os.replace(temporary, self.path)
+        self._stamp = self._file_stamp()
         try:
             os.chmod(self.path, 0o600)
         except OSError:
@@ -51,6 +67,7 @@ class AuthStore:
 
     @property
     def configured(self):
+        self._refresh()
         return bool(self._data.get("hash") and self._data.get("salt") and self._data.get("secret"))
 
     @staticmethod
@@ -76,6 +93,7 @@ class AuthStore:
         self._write()
 
     def verify(self, password):
+        self._refresh()
         if not self.configured:
             return False
         password = str(password or "")
@@ -90,6 +108,7 @@ class AuthStore:
 
     def ensure_password(self, password):
         """Used for MAGETECH_WEB_PASSWORD: set the password unless it already matches."""
+        self._refresh()
         if not password or self.verify(password):
             return
         self.set_password(password)
@@ -99,12 +118,14 @@ class AuthStore:
         return hmac.new(key, value.encode("utf-8"), hashlib.sha256).hexdigest()
 
     def make_cookie(self, now=None):
+        self._refresh()
         if not self.configured:
             return ""
         expires = int(now if now is not None else time.time()) + SESSION_SECONDS
         return f"{expires}.{self._sign(str(expires))}"
 
     def cookie_valid(self, token, now=None):
+        self._refresh()
         if not token or not self.configured:
             return False
         try:

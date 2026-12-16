@@ -14,3 +14,5 @@ magetech_workspace/
 .web-auth.json
 cloudflared
 cloudflared.exe
+# Vercel project link (created by `vercel link`)
+.vercel/

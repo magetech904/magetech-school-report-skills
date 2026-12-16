@@ -134,9 +134,10 @@ with the people who need it.
   `MAGETECH_ALLOWED_HOSTS=yourdomain.com`.
 - **One password = one workspace:** everyone with the link sees and edits the same school setup and
   pupils. That is fine for one school; for several schools, run one copy of the app per school.
-- **Do not use Vercel or Cloudflare Pages for this app:** it needs Python, Excel/Word libraries and
-  a folder that keeps its files; those platforms are for static sites or serverless functions with
-  no persistent disk. Cloudflare Tunnel is the free Cloudflare route that works.
+- **Cloudflare Pages/Workers cannot run this app** (static/JS only, no Python packages or
+  persistent files). For **always-on hosting with a free stable `*.vercel.app` address**, use
+  Vercel with a private Vercel Blob store — the app keeps its files there instead of on this
+  computer. Full steps: [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md).
 - The tunnel connects from this computer to Cloudflare; the app itself still listens only on
   `127.0.0.1`, so nothing on your network is exposed directly.
 

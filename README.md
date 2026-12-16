@@ -70,6 +70,31 @@ setup and pupils. That suits one school; for several schools, run one copy per s
 later get a domain, use a named Cloudflare tunnel or a small server and set
 `MAGETECH_ALLOWED_HOSTS=yourdomain.com`.
 
+### Host it on Vercel (free `*.vercel.app` address, always on)
+The tunnel above stops when your PC is off. To keep the app online all the time, run it on
+**Vercel** instead: the app is served by Vercel, and the workspace (setup, logo, pupils, Excel/Word
+files, PDFs and the password file) is kept in a **private Vercel Blob store**. You get a stable
+free address like `https://your-project.vercel.app`; no server to rent and no domain to buy.
+You need a free Vercel account. Vercel does not sell domains; a `*.vercel.app` address is free,
+and you can add your own domain later.
+
+Full step-by-step guide: [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md). Short version, in the repo
+folder:
+
+```bash
+npx vercel login
+npx vercel link                                  # create a new project
+npx vercel blob create-store magetech-files --access private --yes
+npx vercel env add MAGETECH_WEB_PASSWORD production   # the shared password (8+ chars)
+npx vercel --prod
+```
+
+Open the printed `https://<project>.vercel.app` address and sign in with that password. On Vercel
+the first-run password screen is disabled (only localhost may create the first password), so the
+password comes from `MAGETECH_WEB_PASSWORD`. PDF printing needs LibreOffice and is not available
+on Vercel; Excel/Word files and ZIP downloads work. One shared password still means one shared
+school workspace per deployment.
+
 ## Quick start (command line)
 ```bash
 git clone https://github.com/<your-account>/magetech-school-report-skills.git
@@ -136,6 +161,7 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | File names with school, class/arm, session and term; 1.1.x files renamed in place | Done, tested |
 | Download all (ZIP) | Done, tested |
 | Shared access password (one password) + free Cloudflare Tunnel startup scripts | Done: password gate covered by auth tests; the tunnel itself is started on the user's computer (Cloudflare's free quick tunnel, link changes each restart) |
+| Vercel hosting (free `*.vercel.app`, always on) with private Vercel Blob storage | Done: host adapter covered by cloud tests with a fake Blob store (fresh-instance persistence, deletions, failure messages). Real Vercel deployment still to be run by the owner (needs their Vercel account) |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -176,7 +202,11 @@ v1.2 scope.
   password has been set yet). The public link cannot reset it.
 - **The public link stopped working.** The free Cloudflare link only lives while the app and the
   tunnel window are open on this computer; start `start_windows_tunnel.bat` again and share the new
-  link. It changes on every restart — for a stable address you need a domain you own.
+  link. It changes on every restart — for a stable address you need a domain you own, or host on
+  Vercel as described above.
+- **Vercel says the password is not set, or "cloud workspace could not be read".** Add the
+  `MAGETECH_WEB_PASSWORD` environment variable and connect a **private** Blob store to the Vercel
+  project, then redeploy. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
 
 ## Design rules
 1. School details come only from the config. Nothing school-specific is hardcoded in the code.

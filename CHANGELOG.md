@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0
+- **Vercel hosting with private Vercel Blob storage.** New root `app.py` entry point and
+  `vercel.json`; `requirements.txt` for the Vercel Python runtime; `web/cloud.py` mirrors the whole
+  workspace (school config, logo, pupils, Excel/Word files, PDFs, password file) from/to a
+  **private** Vercel Blob store around each request: pull → run the unchanged report engine → push
+  only changed files and delete removed ones → send the response. Files persist across requests,
+  cold starts and redeployments, so the app stays online when the owner's PC is off. Unchanged
+  reads do not re-upload. Storage failures return plain 503/500 messages instead of losing data
+  silently. `*.vercel.app` hosts are allowed; `MAGETECH_ALLOWED_HOSTS` covers a later custom
+  domain. Full guide: `docs/DEPLOY_VERCEL.md`.
+- On Vercel the access password is set with the `MAGETECH_WEB_PASSWORD` environment variable;
+  first-run creation stays localhost-only, so a stranger cannot claim a fresh deployment. Session
+  cookies and the password file travel through Blob, so sessions survive cold starts (the auth
+  store now reloads when the synced file changes).
+- `vercel` package added as an optional local extra (`pip install -e ".[host]"`) and in
+  `requirements.txt`; `.vercel/` git-ignored.
+- 5 new cloud-mode tests (87 total), using a fake in-memory Blob store: fresh-instance
+  persistence of password/logo/setup/workbook/pupils, no re-upload on reads, deletion of replaced
+  files, clean 503/500 storage-failure messages, Vercel host allow-list.
+
 ## 1.3.0
 - **Shared access password.** One password protects the whole workspace: a first-run screen on the
   computer that runs the app creates it (only localhost may create the first password, so a

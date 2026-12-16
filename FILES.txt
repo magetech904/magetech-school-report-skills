@@ -3,6 +3,7 @@
 .github/PULL_REQUEST_TEMPLATE.md
 .gitignore
 AGENTS.md
+app.py
 CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
@@ -12,6 +13,7 @@ demo/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx
 demo/Student Register - Fahad Memorial International School - 2026-2027.xlsx
 docs/BEGINNER_INTERFACE.md
 docs/CONFIG.md
+docs/DEPLOY_VERCEL.md
 docs/DESIGN_PREVIEW.md
 docs/INTEGRATION.md
 docs/LOCAL_APP.md
@@ -76,15 +78,19 @@ src/magetech_report/terms.py
 src/magetech_report/web/__init__.py
 src/magetech_report/web/app.py
 src/magetech_report/web/auth.py
+src/magetech_report/web/cloud.py
 src/magetech_report/web/static/index.html
 src/magetech_report/web/static/login.html
+requirements.txt
 start_mac_linux.sh
 start_mac_linux_tunnel.sh
 start_windows.bat
 start_windows_tunnel.bat
 tests/httpx_free_client.py
 tests/test_auth.py
+tests/test_cloud.py
 tests/test_core.py
 tests/test_regressions.py
 tests/test_v12.py
 tests/test_web.py
+vercel.json

@@ -38,3 +38,14 @@ column. Design images: [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md).
 Next: one PDF per pupil for a whole class, MCP live-client test, check the web app by eye in
 Chrome/Edge on a real school machine, verify the workbooks in Microsoft Excel. See
 [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md) for the images the release was built from.
+
+## 1.3.0
+Done: one shared access password for the web app (first-run on localhost, `magetech-report password`,
+or `MAGETECH_WEB_PASSWORD`; salted PBKDF2 hash, signed HttpOnly cookies, Secure over HTTPS,
+rate-limited login, sign-out, changing the password signs every device out); free online access
+through a Cloudflare quick tunnel (`start_windows_tunnel.bat`, `start_mac_linux_tunnel.sh`,
+`*.trycloudflare.com` hosts allowed, `MAGETECH_ALLOWED_HOSTS` for a later domain); security headers;
+`web --strict-port`. One password means one shared workspace — multi-school hosting is a later,
+separate build.
+Next: multi-school hosting (one workspace per school), stable custom domain via a named tunnel or
+small server, one PDF per pupil for a whole class, MCP live-client test, Excel verification.

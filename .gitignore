@@ -10,3 +10,7 @@ real/
 *.private.json
 # local web app workspace (school details, logo, pupil files)
 magetech_workspace/
+# access password file and the tunnel client downloaded for hosting
+.web-auth.json
+cloudflared
+cloudflared.exe

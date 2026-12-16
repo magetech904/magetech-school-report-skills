@@ -51,6 +51,25 @@ Each school picks its style once (`academic.assessment_style`). The intake asks 
 ## Easiest way: the local web app
 For schools with no technical staff. Double-click `start_windows.bat` (or run `./start_mac_linux.sh`). A page opens in your browser and walks you through setup in plain steps; the workspace then takes the school's own colours and crest and shows a Home dashboard with pupils, class files, a quick-action panel, a pupils-by-class-arm chart, things to check and recent pupils. Add pupils (template + upload or one by one), download the Excel and Word files or everything as a ZIP, and print. Pupils can be added later. If port 8765 is already in use it opens on the next free port. Details: [docs/LOCAL_APP.md](docs/LOCAL_APP.md).
 
+### Put it online for free (one shared password)
+To let people open the app from outside this computer, with no domain and no server to rent:
+double-click `start_windows_tunnel.bat` (or run `./start_mac_linux_tunnel.sh`). It starts the app
+and a free **Cloudflare Tunnel**, then prints a public link like
+`https://something.trycloudflare.com` — no Cloudflare account, no domain, no cost. The link works
+only while this computer and the two windows stay on, and it changes each time you restart.
+
+The app now asks for **one shared access password**. The first time, open
+`http://127.0.0.1:8765` on this computer and create the password **before** sharing the public
+link; every visitor then enters that same password. It is kept only as a salted hash in
+`magetech_workspace/.web-auth.json`. Change it any time with `magetech-report password`; changing
+it signs every device out. Forgot it? Run `magetech-report password` on the computer that runs the
+app. The password can also be set with the `MAGETECH_WEB_PASSWORD` environment variable.
+
+**One password means one shared workspace:** everyone with the link sees and edits the same school
+setup and pupils. That suits one school; for several schools, run one copy per school. When you
+later get a domain, use a named Cloudflare tunnel or a small server and set
+`MAGETECH_ALLOWED_HOSTS=yourdomain.com`.
+
 ## Quick start (command line)
 ```bash
 git clone https://github.com/<your-account>/magetech-school-report-skills.git
@@ -116,6 +135,7 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | Date Added column and "Recent pupils" by date | Done, tested |
 | File names with school, class/arm, session and term; 1.1.x files renamed in place | Done, tested |
 | Download all (ZIP) | Done, tested |
+| Shared access password (one password) + free Cloudflare Tunnel startup scripts | Done: password gate covered by auth tests; the tunnel itself is started on the user's computer (Cloudflare's free quick tunnel, link changes each restart) |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -151,6 +171,12 @@ v1.2 scope.
   meanwhile; the report sheet is already set up for A4.
 - **Nothing changed after a new logo or pupil.** The workbooks are files on the computer: press
   **Update from the register** in **My files**, or download the workbook again.
+- **I forgot the access password.** Run `magetech-report password` in the app folder on the
+  computer that runs the app (or open the app there and use the first-run screen only if no
+  password has been set yet). The public link cannot reset it.
+- **The public link stopped working.** The free Cloudflare link only lives while the app and the
+  tunnel window are open on this computer; start `start_windows_tunnel.bat` again and share the new
+  link. It changes on every restart — for a stable address you need a domain you own.
 
 ## Design rules
 1. School details come only from the config. Nothing school-specific is hardcoded in the code.

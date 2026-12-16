@@ -49,6 +49,9 @@ def main(argv=None):
     f = sub.add_parser("pdf"); f.add_argument("workbook"); f.add_argument("--out", default="pdf"); f.add_argument("--pupil"); f.add_argument("--sheets")
     w = sub.add_parser("web", help="open the local web interface")
     w.add_argument("--workspace", default="magetech_workspace"); w.add_argument("--port", type=int, default=8765); w.add_argument("--no-browser", action="store_true")
+    w.add_argument("--strict-port", action="store_true", help="fail if --port is busy instead of picking the next free one")
+    pw = sub.add_parser("password", help="set or change the shared access password for the web app")
+    pw.add_argument("--workspace", default="magetech_workspace"); pw.add_argument("--password")
     t = sub.add_parser("term-info"); t.add_argument("term", type=int); t.add_argument("--style", default="auto")
     a = p.parse_args(argv)
 
@@ -67,6 +70,30 @@ def main(argv=None):
         for g in gaps: print(f" - [{g['field']}] {g['question']}")
         return 2
 
+    if a.cmd == "password":
+        from .web.auth import AuthStore
+
+        store = AuthStore(Path(a.workspace).resolve() / ".web-auth.json")
+        password = a.password
+        if not password:
+            import getpass
+            try:
+                password = getpass.getpass("New access password: ")
+                again = getpass.getpass("Repeat the password: ")
+            except (KeyboardInterrupt, EOFError):
+                print("\nCancelled.")
+                return 1
+            if password != again:
+                print("The two passwords do not match.")
+                return 1
+        try:
+            store.set_password(password)
+        except ValueError as exc:
+            print(exc)
+            return 1
+        print("Access password saved for", Path(a.workspace).resolve())
+        return 0
+
     if a.cmd == "web":
         try:
             import uvicorn
@@ -80,8 +107,12 @@ def main(argv=None):
         if port is None:
             print(f"Ports {a.port} to {a.port + 19} are all busy. Close another copy of this app, then try again.")
             return 1
+        if a.strict_port and port != a.port:
+            print(f"Port {a.port} is already in use. Close the other copy of this app, then try again.")
+            return 1
         url = f"http://127.0.0.1:{port}"
         print(f"Magetech School Reports is starting.\nOpen {url} in your browser (it should open by itself).\nYour files are kept in: {Path(a.workspace).resolve()}\nPress Ctrl+C to stop.")
+        print("First time or forgot it? Set the access password at the first screen, or run: magetech-report password")
         if not a.no_browser:
             threading.Timer(1.2, lambda: webbrowser.open(url)).start()
         uvicorn.run(create_app(a.workspace), host="127.0.0.1", port=port, log_level="warning")

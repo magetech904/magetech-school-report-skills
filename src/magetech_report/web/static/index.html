@@ -53,6 +53,8 @@ img{max-width:100%}
 .side-foot b{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700}
 .side-foot p{font-size:11px;color:var(--muted);line-height:1.45;margin:4px 0 6px}
 .side-foot span{font-size:10.5px;color:var(--muted-2)}
+.side-foot .signout{display:block;width:100%;margin-top:9px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer;text-align:center}
+.side-foot .signout:hover{background:var(--soft);color:var(--p)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto;display:inline-block}
 .dot.warn{background:#d97706}
 .dot.info{background:var(--info)}
@@ -943,8 +945,9 @@ function renderSidebar() {
       nav("help", "help", "Help & guide", "help")),
     h("div", { class: "side-foot" },
       h("b", {}, h("span", { class: "dot", "aria-hidden": "true" }), "Saved on this computer"),
-      h("p", {}, "Your files stay local. Nothing is uploaded."),
-      h("span", {}, ver)));
+      h("p", {}, "Your files are stored on this computer."),
+      h("span", {}, ver),
+      h("button", { type: "button", class: "signout", id: "signout-btn", title: "Lock this workspace on this device", on: { click: () => { fetch("/api/logout", { method: "POST" }).catch(() => {}).then(() => { location.href = "/login"; }); } } }, "Sign out")));
 }
 function renderTopbar() {
   const sv = S.server;

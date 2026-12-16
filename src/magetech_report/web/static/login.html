@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magetech School Reports — Sign in</title>
+<style>
+:root{--ink:#16212b;--muted:#6b7686;--line:#e1e7ef;--bg:#f4f6fa;--card:#fff;--p:#2f3fb0;--pd:#232f87;--soft:#eef0fb;--bad:#b3261e;--badbg:#fdeceb;--ok:#12805c;--okbg:#e6f5ee}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:100%;max-width:430px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 12px 40px rgba(20,30,48,.10)}
+.crest{width:58px;height:58px;border-radius:14px;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;letter-spacing:.5px;margin-bottom:18px}
+h1{font-size:23px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input[type=password]{width:100%;padding:12px 13px;border:1px solid #c5ccd6;border-radius:10px;font:inherit;background:#fff}
+input[type=password]:focus{outline:3px solid #aab4f0;outline-offset:1px}
+.btn{width:100%;margin-top:20px;min-height:46px;border:0;border-radius:10px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--pd)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.msg{padding:11px 13px;border-radius:10px;font-size:14px;margin:0 0 16px;background:var(--soft);color:var(--pd)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.hint{color:var(--muted);font-size:13px;margin-top:10px}
+.foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="crest" aria-hidden="true">M</div>
+  <h1 id="title">Magetech School Reports</h1>
+  <p class="sub" id="sub">Checking access…</p>
+  <div class="msg hide" id="msg" role="alert"></div>
+  <form id="form" autocomplete="off" class="hide">
+    <label for="password" id="pwlabel">Access password</label>
+    <input type="password" id="password" name="password" autofocus required maxlength="200">
+    <div id="confirmRow" class="hide">
+      <label for="confirm">Repeat the password</label>
+      <input type="password" id="confirm" name="confirm" maxlength="200">
+    </div>
+    <button class="btn" id="go" type="submit">Continue</button>
+    <p class="hint" id="hint"></p>
+  </form>
+  <div class="foot">Your files stay on the computer running this app. Nothing is sent anywhere else.</div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+function say(kind, text) {
+  const box = $("msg");
+  box.className = "msg" + (kind ? " " + kind : "");
+  box.textContent = text || "";
+  if (!text) box.classList.add("hide");
+}
+function busy(on) {
+  $("go").disabled = !!on;
+  $("go").textContent = on ? "Please wait…" : (state.canCreate ? "Create password and open" : "Open the school reports");
+}
+const state = { configured: false, authenticated: false, canCreate: false };
+async function boot() {
+  try {
+    const r = await fetch("/api/auth/status", { cache: "no-store" });
+    const s = await r.json();
+    state.configured = !!s.configured;
+    state.authenticated = !!s.authenticated;
+    state.canCreate = !!s.can_create;
+  } catch (e) {
+    say("bad", "Could not reach the app. Is it still running? Refresh this page to try again.");
+    return;
+  }
+  if (state.authenticated) { location.replace("/"); return; }
+  $("form").classList.remove("hide");
+  if (!state.configured) {
+    if (state.canCreate) {
+      $("title").textContent = "Create your access password";
+      $("sub").textContent = "This is the first time the app is opened. Choose one password to protect this school workspace; share it with the people who should have access.";
+      $("pwlabel").textContent = "New access password";
+      $("confirmRow").classList.remove("hide");
+      $("hint").textContent = "Use at least 8 characters. One shared password protects the whole workspace. You can change it later with: magetech-report password";
+    } else {
+      $("title").textContent = "Not set up yet";
+      $("sub").textContent = "The owner has not set the access password yet. Please ask them to open the app on the computer that runs it and set the password there.";
+      $("form").classList.add("hide");
+      return;
+    }
+  } else {
+    $("title").textContent = "Welcome back";
+    $("sub").textContent = "Enter the access password to open the school reports.";
+    $("pwlabel").textContent = "Access password";
+    $("hint").textContent = "One shared password protects this workspace.";
+  }
+  busy(false);
+  $("password").focus();
+}
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const password = $("password").value;
+  if (!password) { say("bad", "Please enter the password."); $("password").focus(); return; }
+  const body = { password };
+  if (!state.configured) {
+    const confirm = $("confirm").value;
+    if (password !== confirm) { say("bad", "The two passwords do not match."); $("confirm").focus(); return; }
+    body.confirm = confirm;
+  }
+  say("", "");
+  busy(true);
+  try {
+    const r = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) { data = null; }
+    if (!r.ok) {
+      const detail = (data && typeof data.detail === "string" && data.detail) || "That did not work. Please try again.";
+      say("bad", detail);
+      busy(false);
+      if (!state.configured) { $("password").focus(); } else { $("password").select(); }
+      return;
+    }
+    say("ok", "Opening the school reports…");
+    location.replace("/");
+  } catch (e) {
+    say("bad", "Could not reach the app. Is it still running? Try again.");
+    busy(false);
+  }
+});
+boot();
+</script>
+</body>
+</html>

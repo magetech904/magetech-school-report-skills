@@ -97,7 +97,7 @@ class WebBase(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.ws = Path(self._tmp.name)
-        self.c = TestClient(create_app(self.ws), base_url="http://127.0.0.1")
+        self.c = TestClient(create_app(self.ws, auth=False), base_url="http://127.0.0.1")
 
     def tearDown(self):
         self._tmp.cleanup()

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0
+- **Shared access password.** One password protects the whole workspace: a first-run screen on the
+  computer that runs the app creates it (only localhost may create the first password, so a
+  visitor on a public link cannot claim the workspace), or set it with
+  `magetech-report password` / `MAGETECH_WEB_PASSWORD`. It is stored only as a salted
+  PBKDF2-HMAC-SHA256 hash in `magetech_workspace/.web-auth.json`. Sessions are signed, HttpOnly,
+  SameSite=Lax cookies (Secure behind HTTPS/proxy, 7 days); wrong passwords are rate-limited;
+  changing the password signs every device out. A **Sign out** button is in the sidebar.
+- **Free online access with Cloudflare Tunnel.** `start_windows_tunnel.bat` and
+  `start_mac_linux_tunnel.sh` start the app on `127.0.0.1:8765` and a Cloudflare quick tunnel,
+  printing a free `https://<random>.trycloudflare.com` link — no account, no domain, no server.
+  `*.trycloudflare.com` hosts are accepted; extra hosts can be added with
+  `MAGETECH_ALLOWED_HOSTS`. The app still listens on localhost only; the tunnel runs on the same
+  computer. The link changes on every restart and only works while the computer and the tunnel
+  window stay on.
+- `magetech-report web --strict-port` fails cleanly instead of picking another port when the
+  tunnel scripts need 8765.
+- Security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`,
+  `X-Frame-Options: SAMEORIGIN`).
+- 10 new auth/hosting tests (82 total).
+
 ## 1.2.0
 - **New school-branded web workspace ("Crest").** White sidebar with the school crest, name and
   session/term; top bar with search, date and session/term chip; Home dashboard with live tiles

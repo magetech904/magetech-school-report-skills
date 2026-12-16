@@ -37,7 +37,7 @@ def xlsx_bytes(rows, header=("Student ID", "Student Name", "Class", "Arm")):
 class Web(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.c = TestClient(create_app(self.tmp.name), base_url="http://127.0.0.1")
+        self.c = TestClient(create_app(self.tmp.name, auth=False), base_url="http://127.0.0.1")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -121,7 +121,7 @@ class Web(unittest.TestCase):
             self.assertEqual(self.c.get("/api/download", params={"path": bad}).status_code, 404, bad)
 
     def test_other_hosts_refused(self):
-        evil = TestClient(create_app(self.tmp.name), base_url="http://evil.example")
+        evil = TestClient(create_app(self.tmp.name, auth=False), base_url="http://evil.example")
         self.assertEqual(evil.get("/api/state").status_code, 400)
 
     def test_logo_checks(self):

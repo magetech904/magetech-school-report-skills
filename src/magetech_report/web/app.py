@@ -7,20 +7,24 @@ server log, never in the browser.
 import io
 import json
 import logging
+import os
 import re
 import shutil
 import threading
+import time
 import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from .. import __version__, colors, config, export, importer, naming, pipeline, register
 from .. import logo as logo_mod
+from . import auth as auth_mod
 
 log = logging.getLogger("magetech_report.web")
 
@@ -160,7 +164,32 @@ def _failure(exc, what):
     return HTTPException(500, _action_error(exc))
 
 
-def create_app(workspace) -> FastAPI:
+class PasswordGate(BaseHTTPMiddleware):
+    """When the app is reachable from outside (tunnel/reverse proxy), one shared password
+    protects every API call and download. The login page, auth status and login/logout are open."""
+
+    PUBLIC = {"/login", "/api/auth/status", "/api/login", "/api/logout"}
+
+    def __init__(self, app, store):
+        super().__init__(app)
+        self.store = store
+
+    async def dispatch(self, request, call_next):
+        path = request.url.path
+        if path not in self.PUBLIC and not self.store.cookie_valid(request.cookies.get(auth_mod.COOKIE)):
+            if path.startswith("/api/"):
+                response = JSONResponse({"detail": "Please enter the access password first."}, status_code=401)
+            else:
+                response = RedirectResponse("/login", status_code=307)
+        else:
+            response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        return response
+
+
+def create_app(workspace, auth=True) -> FastAPI:
     ws = Path(workspace).resolve()
     (ws / "assets").mkdir(parents=True, exist_ok=True)
     (ws / "output").mkdir(exist_ok=True)
@@ -168,7 +197,24 @@ def create_app(workspace) -> FastAPI:
     lock = threading.Lock()
 
     app = FastAPI(title="Magetech School Reports (local)", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+    # ---- access password (one shared password) ----
+    auth_enabled = bool(auth) and os.environ.get("MAGETECH_AUTH", "").strip().lower() not in ("off", "0", "false", "no")
+    store = auth_mod.AuthStore(ws / ".web-auth.json")
+    env_password = os.environ.get("MAGETECH_WEB_PASSWORD", "")
+    if env_password:
+        try:
+            store.ensure_password(env_password)
+        except ValueError as exc:
+            log.warning("MAGETECH_WEB_PASSWORD ignored: %s", exc)
+    if auth_enabled:
+        app.add_middleware(PasswordGate, store=store)
+    # host allow-list: localhost plus Cloudflare quick-tunnel hosts, plus MAGETECH_ALLOWED_HOSTS
+    allowed_hosts = ["127.0.0.1", "localhost", "testserver", "*.trycloudflare.com"]
+    for extra_host in re.split(r"[,\s]+", os.environ.get("MAGETECH_ALLOWED_HOSTS", "")):
+        if extra_host and extra_host not in allowed_hosts:
+            allowed_hosts.append(extra_host)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
     cfg_file = ws / "school.config.json"
     out_dir = ws / "output"
@@ -747,6 +793,80 @@ def create_app(workspace) -> FastAPI:
             log.exception("Could not make the PDF")
             raise HTTPException(500, "Could not make the PDF. Please try again.")
         return {"path": str(pdf.relative_to(ws)), "name": pdf.name}
+
+    # ---------- access password / login ----------
+    login_fails = {}  # client id -> {"count": n, "until": epoch}
+
+    def _local_request(request):
+        """True when the request arrived on this computer's own localhost address."""
+        host = (request.headers.get("host") or "").split(":")[0].strip().lower()
+        return host in ("127.0.0.1", "localhost", "testserver")
+
+    def _client_key(request):
+        return (request.headers.get("cf-connecting-ip")
+                or (request.client.host if request.client else "")
+                or request.headers.get("x-forwarded-for", "?")).strip()
+
+    @app.get("/login")
+    def login_page():
+        return FileResponse(STATIC / "login.html", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/auth/status")
+    def auth_status(request: Request):
+        configured = store.configured
+        token = request.cookies.get(auth_mod.COOKIE)
+        return {"configured": configured,
+                "authenticated": bool(configured and store.cookie_valid(token)),
+                "can_create": bool((not configured) and _local_request(request))}
+
+    @app.post("/api/login")
+    async def login(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        password = str(body.get("password") or "")
+        confirm = body.get("confirm")
+        key = _client_key(request)
+        now = time.time()
+        record = login_fails.get(key)
+        if record and record.get("until", 0) > now:
+            wait = int(record["until"] - now) + 1
+            raise HTTPException(429, f"Too many attempts. Please wait {wait} seconds and try again.")
+        if not store.configured:
+            # Only the owner at the computer itself can create the first password.
+            if not _local_request(request):
+                raise HTTPException(403, "The access password has not been set yet. Please ask the owner to open the app on the computer that runs it and set the password there.")
+            if not password:
+                raise HTTPException(400, "Please choose an access password.")
+            if confirm is not None and password != str(confirm):
+                raise HTTPException(400, "The two passwords do not match.")
+            try:
+                store.set_password(password)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
+        elif not store.verify(password):
+            count = (record or {}).get("count", 0) + 1
+            if count >= 5:
+                login_fails[key] = {"count": count, "until": now + 60}
+                raise HTTPException(429, "Too many attempts. Please wait a minute and try again.")
+            login_fails[key] = {"count": count, "until": 0}
+            raise HTTPException(401, "That password is not correct.")
+        login_fails.pop(key, None)
+        secure = (request.url.scheme == "https"
+                  or (request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"))
+        response = JSONResponse({"ok": True})
+        response.set_cookie(auth_mod.COOKIE, store.make_cookie(), max_age=auth_mod.SESSION_SECONDS,
+                            httponly=True, samesite="lax", secure=secure, path="/")
+        return response
+
+    @app.post("/api/logout")
+    def logout():
+        response = JSONResponse({"ok": True})
+        response.delete_cookie(auth_mod.COOKIE, path="/")
+        return response
 
     # ---------- page ----------
     @app.get("/")

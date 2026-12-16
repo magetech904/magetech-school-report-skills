@@ -101,23 +101,68 @@ register.
 Never press **Rebuild all workbooks** to create the files the first time if you have already typed
 scores: rebuild erases scores. Use it only when you want to start the workbooks fresh.
 
+## Access password
+The web app is protected by **one shared password** (there are no user accounts). The first time
+you open it on the computer that runs it, the page asks you to create the password (at least 8
+characters). Anyone who opens the app afterwards enters that same password. Use **Sign out** at the
+bottom of the sidebar when using a shared computer.
+
+- Change or reset it on the computer that runs the app:
+  `magetech-report password` (or `magetech-report password --workspace magetech_workspace`).
+  Changing the password signs every device out. If you forgot it, the same command sets a new one.
+- The password is stored only as a salted PBKDF2 hash in `magetech_workspace/.web-auth.json`;
+  sessions are signed, HttpOnly cookies that last 7 days, marked Secure when the page is served
+  over HTTPS (for example through the tunnel). Five wrong tries delay the next try by a minute.
+- First-run password creation is accepted only on this computer (localhost), so someone on the
+  public link cannot claim the workspace before you have set the password.
+- For scripts or hosting you can set the password with the `MAGETECH_WEB_PASSWORD` environment
+  variable instead of using the page.
+
+## Put it online for free (Cloudflare Tunnel)
+No domain and no server needed: **double-click `start_windows_tunnel.bat`** (or run
+`./start_mac_linux_tunnel.sh`). It starts the app on `http://127.0.0.1:8765` in its own window,
+downloads the free Cloudflare tunnel client (`cloudflared`) the first time on Windows, and prints a
+public link such as `https://something.trycloudflare.com`. Share that link and the access password
+with the people who need it.
+
+- **Create the access password first:** open `http://127.0.0.1:8765` on this computer and create
+  the password, then share the public link. The link cannot be used to create the first password.
+- **The link is temporary:** it works only while the app window and the tunnel window stay open on
+  this computer, and it changes every time you start the tunnel. Keep this computer awake.
+- **No account, no card:** this uses Cloudflare's free quick tunnel. Later, when you buy a domain,
+  use a named Cloudflare tunnel (account + domain) or a small server and set
+  `MAGETECH_ALLOWED_HOSTS=yourdomain.com`.
+- **One password = one workspace:** everyone with the link sees and edits the same school setup and
+  pupils. That is fine for one school; for several schools, run one copy of the app per school.
+- **Do not use Vercel or Cloudflare Pages for this app:** it needs Python, Excel/Word libraries and
+  a folder that keeps its files; those platforms are for static sites or serverless functions with
+  no persistent disk. Cloudflare Tunnel is the free Cloudflare route that works.
+- The tunnel connects from this computer to Cloudflare; the app itself still listens only on
+  `127.0.0.1`, so nothing on your network is exposed directly.
+
 ## Safety
-- The server listens on `127.0.0.1` only and rejects requests for other host names.
+- The server listens on `127.0.0.1` only and rejects requests for other host names
+  (`*.trycloudflare.com` is allowed for the tunnel; add your own with `MAGETECH_ALLOWED_HOSTS`).
+- With the tunnel, every page and API call except the login screen needs the shared password.
 - Downloads are limited to files in `output/` and `pdf/`, and to `.xlsx`, `.docx` and `.pdf`.
 - Uploads are size-limited and type-checked; the logo is re-encoded to a safe PNG. Error messages
   never echo pupil data.
 - `magetech_workspace/` is git-ignored so real school data is not committed by accident.
-- Do not expose this app to the internet. Hosted use with accounts needs the separate multi-school
-  build (see `WEB_APP_PLAN.md`).
+- Share the link and password only with people who should see the school's pupil data. One
+  password protects one shared workspace; stop the tunnel window to take it offline.
 
 ## Not in the local app yet
-Typing scores in the browser, multiple schools, accounts, and one PDF per pupil for a whole class.
+Typing scores in the browser, multiple schools per app (one workspace each), separate user
+accounts, and one PDF per pupil for a whole class.
 
 ## API (for developers)
-`GET /api/state`, `POST|GET|DELETE /api/logo`, `POST /api/config`, `POST /api/build`,
+`GET /login`, `GET /api/auth/status`, `POST /api/login`, `POST /api/logout`, `GET /api/state`,
+`POST|GET|DELETE /api/logo`, `POST /api/config`, `POST /api/build`,
 `POST /api/sync`, `GET /api/register/template`, `GET /api/register/export`,
 `POST /api/register/preview`, `POST /api/register/import`, `GET|POST /api/pupils`,
 `GET /api/download?path=`, `GET /api/download/all`, `POST /api/pdf`.
 Failures come back as `{"detail": "plain sentence"}`, validation failures as `{"errors": [...]}`.
+Every route except `/login`, `/api/auth/status`, `/api/login` and `/api/logout` returns 401 without
+the access cookie (`/` redirects to `/login`).
 Shape details are in [DESIGN_PREVIEW.md](DESIGN_PREVIEW.md) and the code (`src/magetech_report/naming.py`
 is the single source of truth for file names).

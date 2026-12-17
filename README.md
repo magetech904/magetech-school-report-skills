@@ -167,8 +167,8 @@ Every skill has `SKILL.md` (instructions), `manifest.json` (machine-readable con
 | File names with school, class/arm, session and term; 1.1.x files renamed in place | Done, tested |
 | Download all (ZIP) | Done, tested |
 | Shared access password (one password) + free Cloudflare Tunnel startup scripts | Done: password gate covered by auth tests; the tunnel itself is started on the user's computer (Cloudflare's free quick tunnel, link changes each restart) |
-| Vercel hosting (free `*.vercel.app`, always on) with private Vercel Blob storage | Done: single-school cloud mode covered by cloud tests; first live deployment run by the owner |
-| Multi-school portal (v2.0): landing page, self-signup, one private workspace and password per school at `/s/<code>/`, legacy single-school moved automatically | Done: 7 portal tests with a fake private Blob store; local PC app remains single-school |
+| Vercel hosting (free `*.vercel.app`, always on) with private Vercel Blob storage | Done: cloud tests with a fake Blob store; deployed live at `magetech-school-report-skills.vercel.app` and verified (login, files, downloads, cache-fresh reads) |
+| Multi-school portal (v2.0): landing page, self-signup, one private workspace and password per school at `/s/<code>/`, legacy single-school moved automatically | Done: 10 portal tests, 97 tests in total; live signup, isolation and Fahad migration verified on Vercel; local PC app remains single-school |
 | Verified in Microsoft Excel | Not yet. Built and previewed with LibreOffice |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

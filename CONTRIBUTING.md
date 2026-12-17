@@ -4,7 +4,8 @@ Thanks for helping schools get better report cards.
 
 ## Setup
 ```bash
-git clone <repo-url> && cd magetech-school-report-skills
+git clone https://github.com/magetech904/magetech-school-report-skills.git
+cd magetech-school-report-skills
 pip install -e .
 PYTHONPATH=src python -m unittest discover -s tests
 ```

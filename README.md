@@ -101,7 +101,7 @@ hosted portal is the multi-school one.
 
 ## Quick start (command line)
 ```bash
-git clone https://github.com/<your-account>/magetech-school-report-skills.git
+git clone https://github.com/magetech904/magetech-school-report-skills.git
 cd magetech-school-report-skills
 pip install -e .
 
@@ -109,6 +109,8 @@ pip install -e .
 magetech-report demo examples/fmis-demo.config.json --out demo
 ```
 Open `demo/Prep 1/Prep 1 Upper - Report Card & Broadsheet - 2026-2027 Term 2.xlsx`. The first sheet is the report card.
+
+Already have the folder (for example from **Code → Download ZIP**)? Unzip it, open a terminal inside the folder, and start from the `pip install` line — no `git clone` needed. To also run the web app from that terminal, use `pip install -e ".[web]"` and then `magetech-report web` (or just double-click `start_windows.bat` on Windows).
 
 ## Use it for your own school
 1. **Intake.** The tool lists every detail it still needs (name, logo, motto, colors, address, phones, session, term, scoring style, classes, arms, grading scale, subjects). An AI agent asks you these in plain language.
